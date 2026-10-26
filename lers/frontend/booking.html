@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confirm booking · LERS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/lers.css">
+</head>
+<body>
+  <nav class="navbar navbar-dark lers-topbar sticky-top px-3" style="min-height:56px">
+    <button class="btn btn-sm btn-outline-light d-lg-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#sideNav" aria-controls="sideNav" aria-label="Open menu">
+      <i class="bi bi-list"></i>
+    </button>
+    <a class="navbar-brand d-flex align-items-center gap-2 me-auto" href="#">
+      <span class="lers-logo">LERS</span><span class="d-none d-md-inline fs-6">Laboratory Equipment Reservation System</span>
+    </a>
+    <div class="d-flex align-items-center gap-3 text-white">
+      <span class="badge rounded-pill bg-light text-navy"><i class="bi bi-person-badge me-1"></i>Researcher</span>
+      <span class="d-none d-sm-inline small">N. Perera</span>
+      <form action="login.html" method="post" class="m-0"><button class="btn btn-sm btn-outline-light" type="submit"><i class="bi bi-box-arrow-right me-1"></i>Logout</button></form>
+    </div>
+  </nav>
+  <div class="container-fluid">
+    <div class="row">
+      <aside class="col-lg-2 p-0 lers-sidebar">
+        <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="sideNav" aria-labelledby="sideNavLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="sideNavLabel">Menu</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sideNav" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body p-2 p-lg-3">
+            <ul class="nav flex-column gap-1 w-100">
+          <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="dashboard.html"><i class="bi bi-house"></i>Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2 active" aria-current="page" href="calendar.html"><i class="bi bi-calendar3"></i>Book Equipment</a></li>
+          <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="dashboard.html#reservations"><i class="bi bi-list-check"></i>My Reservations</a></li>
+          <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="dashboard.html#qualifications"><i class="bi bi-patch-check"></i>My Qualifications</a></li>
+          <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="reset-password.html"><i class="bi bi-key"></i>Change Password</a></li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+      <main class="col-lg-10 p-3 p-md-4">
+        <!-- Mock data: replaced by server-rendered PHP views and JSON endpoints in later chapters. -->
+        <h1 class="h3 page-title mb-3">Confirm your booking</h1>
+        <div class="row g-4">
+          <div class="col-lg-7">
+            <!-- --hold-elapsed is set by the server from hold_expires_at (here: 28 s already used, 04:32 left) -->
+            <div class="hold" style="--hold-elapsed:-28s">
+              <div class="alert alert-info border-0 hold-live" style="background:var(--lers-teal-soft);color:#134E4A" role="timer" aria-live="off">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <i class="bi bi-stopwatch fs-4"></i>
+                  <div><strong>Slot held for <span class="hold-timer"></span></strong> — confirm before the hold expires or the slot is released.</div>
+                </div>
+                <div class="progress" style="height:6px" role="presentation"><div class="progress-bar hold-bar"></div></div>
+              </div>
+              <div class="alert alert-danger hold-expired" role="alert">
+                <i class="bi bi-clock-history me-1"></i><strong>Hold expired.</strong> The slot has been released. <a href="calendar.html" class="alert-link">Back to calendar</a>
+              </div>
+            </div>
+
+            <div class="card shadow-sm">
+              <div class="card-header">Booking summary</div>
+              <div class="card-body">
+                <dl class="row mb-0">
+                  <dt class="col-sm-4">Equipment</dt><dd class="col-sm-8">Fluorescence Microscope FM-01 <span class="text-body-secondary">(Lab C-012)</span></dd>
+                  <dt class="col-sm-4">Date</dt><dd class="col-sm-8">Thursday 22 October 2026</dd>
+                  <dt class="col-sm-4">Time</dt><dd class="col-sm-8">13:00 – 14:00 <span class="text-body-secondary">(2 slots)</span></dd>
+                  <dt class="col-sm-4">Status now</dt><dd class="col-sm-8"><span class="status status-held"><i class="bi bi-clock-history" aria-hidden="true"></i>held</span></dd>
+                  <dt class="col-sm-4">Approval</dt><dd class="col-sm-8 mb-0"><i class="bi bi-shield-check text-warning-emphasis me-1"></i>This equipment requires Administrator approval.</dd>
+                </dl>
+              </div>
+            </div>
+
+            <form class="card shadow-sm mt-3" method="post" action="dashboard.html">
+              <div class="card-body">
+                <label for="purpose" class="form-label fw-semibold">Purpose of use <span class="fw-normal text-body-secondary">(optional, shown to the Administrator)</span></label>
+                <textarea class="form-control" id="purpose" name="purpose" rows="3" maxlength="255"
+                          aria-describedby="purposeHelp">Imaging of stained tissue samples for MSc project</textarea>
+                <div id="purposeHelp" class="form-text">Up to 255 characters.</div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                  <button class="btn btn-primary" type="submit" name="action" value="confirm"><i class="bi bi-check2-circle me-1"></i>Confirm booking</button>
+                  <button class="btn btn-outline-secondary" type="submit" name="action" value="release" formnovalidate>Release hold</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="col-lg-5">
+            <h2 class="h6 text-uppercase text-body-secondary mb-3">What happens next</h2>
+            <div class="alert alert-success d-flex gap-2"><i class="bi bi-check-circle-fill fs-5"></i>
+              <div><strong>Booking confirmed</strong><br><span class="small">Equipment that does not need approval is confirmed straight away after the conflict re-check.</span></div></div>
+            <div class="alert alert-warning d-flex gap-2"><i class="bi bi-hourglass-split fs-5"></i>
+              <div><strong>Pending approval</strong><br><span class="small">Approval-flagged equipment goes to the Administrator's queue. The slot stays reserved for you.</span></div></div>
+            <div class="alert alert-danger d-flex gap-2"><i class="bi bi-x-circle-fill fs-5"></i>
+              <div><strong>Slot no longer available</strong><br><span class="small">The hold expired or someone else took the slot. Choose another slot.</span>
+                <div><a href="calendar.html" class="btn btn-sm btn-outline-danger mt-2">Back to calendar</a></div></div></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

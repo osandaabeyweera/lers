@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Equipment · LERS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/lers.css">
+</head>
+<body>
+  <nav class="navbar navbar-dark lers-topbar sticky-top px-3" style="min-height:56px">
+    <button class="btn btn-sm btn-outline-light d-lg-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#sideNav" aria-controls="sideNav" aria-label="Open menu">
+      <i class="bi bi-list"></i>
+    </button>
+    <a class="navbar-brand d-flex align-items-center gap-2 me-auto" href="#">
+      <span class="lers-logo">LERS</span><span class="d-none d-md-inline fs-6">Laboratory Equipment Reservation System</span>
+    </a>
+    <div class="d-flex align-items-center gap-3 text-white">
+      <span class="badge rounded-pill bg-light text-navy"><i class="bi bi-person-badge me-1"></i>Administrator</span>
+      <span class="d-none d-sm-inline small">Lab Manager</span>
+      <form action="login.html" method="post" class="m-0"><button class="btn btn-sm btn-outline-light" type="submit"><i class="bi bi-box-arrow-right me-1"></i>Logout</button></form>
+    </div>
+  </nav>
+  <div class="container-fluid">
+    <div class="row">
+      <aside class="col-lg-2 p-0 lers-sidebar">
+        <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="sideNav" aria-labelledby="sideNavLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="sideNavLabel">Menu</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sideNav" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body p-2 p-lg-3">
+            <ul class="nav flex-column gap-1 w-100">
+          <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="admin-approvals.html"><i class="bi bi-inbox"></i>Approval Queue</a></li>
+          <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="admin-users.html"><i class="bi bi-people"></i>Users</a></li>
+          <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2 active" aria-current="page" href="admin-equipment.html"><i class="bi bi-box-seam"></i>Equipment</a></li>
+          <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="admin-reports.html"><i class="bi bi-bar-chart"></i>Usage Reports</a></li>
+          <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="reset-password.html"><i class="bi bi-key"></i>Change Password</a></li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+      <main class="col-lg-10 p-3 p-md-4">
+        <!-- Mock data: replaced by server-rendered PHP views and JSON endpoints in later chapters. -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h1 class="h3 page-title mb-0">Equipment records</h1>
+          <a class="btn btn-primary" href="#editForm"><i class="bi bi-plus-lg me-1"></i>Add equipment</a>
+        </div>
+        <div class="row g-4">
+          <div class="col-xl-8">
+            <div class="card shadow-sm">
+              <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                  <thead><tr><th>Tag</th><th>Name</th><th>Category</th><th>Status</th><th>Approval</th><th class="text-end">Actions</th></tr></thead>
+                  <tbody>
+                    <tr><td class="fw-semibold">SP-01</td><td>Spectrophotometer</td><td>Analytical</td><td><span class="status status-available"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>available</span></td><td><span class="text-body-secondary">No</span></td><td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-primary">Edit</button> <button class="btn btn-sm btn-outline-secondary">Retire</button></td></tr>
+                    <tr><td class="fw-semibold">FM-01</td><td>Fluorescence Microscope</td><td>Imaging</td><td><span class="status status-available"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>available</span></td><td><i class="bi bi-shield-check text-warning-emphasis"></i> Yes</td><td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-primary">Edit</button> <button class="btn btn-sm btn-outline-secondary">Retire</button></td></tr>
+                    <tr><td class="fw-semibold">CF-02</td><td>Centrifuge</td><td>Separation</td><td><span class="status status-maintenance"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i>maintenance</span></td><td><span class="text-body-secondary">No</span></td><td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-primary">Edit</button> <button class="btn btn-sm btn-outline-secondary">Retire</button></td></tr>
+                    <tr><td class="fw-semibold">RE-02</td><td>Rotary Evaporator</td><td>Separation</td><td><span class="status status-available"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>available</span></td><td><i class="bi bi-shield-check text-warning-emphasis"></i> Yes</td><td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-primary">Edit</button> <button class="btn btn-sm btn-outline-secondary">Retire</button></td></tr>
+                    <tr><td class="fw-semibold">OS-01</td><td class="text-body-secondary">Oscilloscope (old)</td><td class="text-body-secondary">Electronics</td><td><span class="status status-retired"><i class="bi bi-archive" aria-hidden="true"></i>retired</span></td><td><span class="text-body-secondary">No</span></td><td class="text-end text-nowrap"><span class="text-body-secondary">—</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="col-xl-4">
+            <form class="card shadow-sm" id="editForm" method="post" action="admin-equipment.html">
+              <div class="card-header"><i class="bi bi-pencil-square me-1"></i>Edit equipment · FM-01</div>
+              <div class="card-body">
+                <div class="mb-3"><label for="tag" class="form-label req">Asset tag</label>
+                  <input type="text" class="form-control text-uppercase" id="tag" name="asset_tag" value="FM-01" maxlength="30" pattern="[A-Z]{2,4}-[0-9]{2,3}" aria-describedby="tagHelp" required>
+                  <div id="tagHelp" class="form-text">Format: 2–4 capital letters, a dash, 2–3 digits (e.g. SP-01).</div></div>
+                <div class="mb-3"><label for="ename" class="form-label req">Name</label>
+                  <input type="text" class="form-control" id="ename" name="name" value="Fluorescence Microscope" maxlength="100" required></div>
+                <div class="row g-2 mb-3">
+                  <div class="col-sm-6"><label for="ecat" class="form-label req">Category</label>
+                    <select class="form-select" id="ecat" name="category" required><option value="">Select…</option><option>Analytical</option><option selected>Imaging</option><option>Separation</option><option>Electronics</option></select></div>
+                  <div class="col-sm-6"><label for="eloc" class="form-label req">Location</label>
+                    <input type="text" class="form-control" id="eloc" name="location" value="Lab C-012" maxlength="100" required></div>
+                </div>
+                <div class="mb-3"><label for="edesc" class="form-label">Description</label>
+                  <textarea class="form-control" id="edesc" name="description" rows="2" maxlength="1000"></textarea></div>
+                <div class="form-check form-switch mb-3 p-3 ps-5 rounded border bg-warning-subtle">
+                  <input class="form-check-input" type="checkbox" role="switch" id="needsAppr" name="requires_approval" checked>
+                  <label class="form-check-label fw-semibold" for="needsAppr">Requires explicit approval</label>
+                  <div class="small text-body-secondary">Bookings go to the approval queue and are not confirmed automatically.</div>
+                </div>
+                <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Save</button><a class="btn btn-outline-secondary" href="admin-equipment.html">Cancel</a></div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
