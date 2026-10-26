@@ -32,15 +32,16 @@ function runs(text, base = {}) {
   return out;
 }
 
-const P = (text, opts = {}) => new Paragraph({ children: runs(text, opts.run), spacing: { after: 80, line: 250 }, alignment: opts.align ?? AlignmentType.JUSTIFIED, ...opts.para });
+const P = (text, opts = {}) => new Paragraph({ children: runs(text, opts.run), spacing: { after: 200, line: 264 }, alignment: opts.align ?? AlignmentType.JUSTIFIED, ...opts.para });
 const H1 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(t)] });
 const H2 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(t)] });
-const bullet = (t) => new Paragraph({ children: runs(t), numbering: { reference: "bullets", level: 0 }, alignment: AlignmentType.JUSTIFIED, spacing: { after: 30, line: 245 } });
+const bullet = (t) => new Paragraph({ children: runs(t), numbering: { reference: "bullets", level: 0 }, alignment: AlignmentType.JUSTIFIED, spacing: { after: 100, line: 252 } });
+const afterTable = () => new Paragraph({ spacing: { before: 0, after: 240 }, children: [] });
 const pageBreak = () => new Paragraph({ children: [new PageBreak()] });
 
 let tableNo = 0, figNo = 0;
 const caption = (text) => new Paragraph({ children: [new TextRun({ text, italics: true, size: 20 })], alignment: AlignmentType.CENTER, spacing: { before: 60, after: 200 } });
-const tableCaption = (title) => { tableNo++; return new Paragraph({ children: [new TextRun({ text: `Table 2.${tableNo} – ${title}`, bold: true, size: 20 })], spacing: { before: 120, after: 60 }, keepNext: true }); };
+const tableCaption = (title) => { tableNo++; return new Paragraph({ children: [new TextRun({ text: `Table 2.${tableNo} – ${title}`, bold: true, size: 20 })], spacing: { before: 240, after: 140 }, keepNext: true }); };
 
 const border = { style: BorderStyle.SINGLE, size: 4, color: "808080" };
 const borders = { top: border, bottom: border, left: border, right: border };
@@ -104,15 +105,14 @@ body.push(
 // ---------- 2.1 ----------
 body.push(H1("Chapter 02 – User Interface Implementation and Frontend Validation"));
 body.push(H2("2.1 Overview"));
-body.push(P("In Chapter 01 I designed eleven low-fidelity, greyscale wireframes (Figures B.9 – B.19). This week I turned all eleven into high-fidelity pages using only **HTML, CSS and Bootstrap 5.3**, as the module allows. The pages live in `lers/frontend/` (one HTML file per screen and one shared stylesheet, `css/lers.css`) and use clearly marked mock data, because the PHP back end starts in Chapter 03. Five representative screens are shown in Section 2.7. Environment and session design is covered in Chapter 03."));
+body.push(P("In Chapter 01 I designed eleven low-fidelity, greyscale wireframes (Figures B.9 – B.19). This week I turned all eleven into high-fidelity pages using only **HTML, CSS and Bootstrap 5.3**, as the module allows. The pages live in `lers/frontend/` and use clearly marked mock data, because the PHP back end starts in Chapter 03. Section 2.7 shows five of them. Environment and session design is covered in Chapter 03."));
 
 // ---------- 2.2 ----------
 body.push(H2("2.2 Design methodology"));
-body.push(P("I followed a **wireframe-first, component-driven** approach. Every wireframe already named its functional requirements, so each page was built against a checklist (for example, the calendar had to satisfy FR-17, FR-18 and FR-20). I worked in three steps:"));
-body.push(bullet("**One shared shell first.** A navy top bar (system name, role badge, user, Logout) and a role-specific side menu are identical on every authenticated page. In the PHP views this will become a single layout file, so I settled it before building any screen."));
-body.push(bullet("**Bootstrap first, custom CSS last.** Layout, spacing, forms, tables, cards, alerts, badges and modals all come from Bootstrap classes. My own stylesheet holds only what Bootstrap cannot express: the colour tokens, the reservation-status badges, the slot calendar and the hold countdown."));
-body.push(bullet("**No hand-written JavaScript.** The only script on any page is Bootstrap’s own bundle, driven by `data-bs-*` attributes (modals, the mobile menu, dismissible notices). Every action is a real HTML `<form>` with GET for filters and POST for changes, so each button already maps to a future controller action."));
-body.push(P("The no-JavaScript rule felt limiting at first, but it produced simpler, server-ready pages in which nothing pretends to enforce a rule the server does not also check."));
+body.push(P("I followed a **wireframe-first, component-driven** approach, building each page against the functional requirements its wireframe named (for example FR-17, FR-18 and FR-20 for the calendar), in three steps:"));
+body.push(bullet("**One shared shell first.** A navy top bar (system name, role badge, user, Logout) and a role-specific side menu are identical on every authenticated page. It will become one PHP layout file, so I settled it first."));
+body.push(bullet("**Bootstrap first, custom CSS last.** Layout, forms, tables, cards, alerts and modals all come from Bootstrap. My stylesheet holds only what Bootstrap cannot express: colour tokens, status badges, the slot calendar and the hold countdown."));
+body.push(bullet("**No hand-written JavaScript.** The only script on any page is Bootstrap’s own bundle, driven by `data-bs-*` attributes (modals, the mobile menu, dismissible notices). Every action is a real `<form>` (GET for filters, POST for changes) that maps to a future controller action, and nothing pretends to enforce a rule the server does not also check."));
 
 // ---------- 2.3 ----------
 body.push(H2("2.3 Colour selection"));
@@ -127,20 +127,21 @@ body.push(table(
   ],
   [13, 22, 45, 20],
 ));
-body.push(P("All text and background pairs pass the WCAG 2.1 AA minimum of 4.5 : 1. Two decisions came out of building the pages. First, I started with Bootstrap’s default blue as the primary colour, but it clashed with the blue “In use” badge, so a button and a status looked alike. Moving the primary to navy left blue free to mean only “in use”. Second, I chose teal, not green, for the user’s own selection so it cannot be mistaken for “Confirmed”. Status colours are **never used alone**: every badge also has an icon and a text label (for example an hourglass icon with PENDING APPROVAL), which keeps the screens readable for colour-blind users and when printed in greyscale."));
+body.push(afterTable());
+body.push(P("All text and background pairs pass the WCAG 2.1 AA minimum of 4.5 : 1. Two decisions came out of building the pages. First, I started with Bootstrap’s default blue as the primary colour, but it clashed with the blue “In use” badge, so a button and a status looked alike. Moving the primary to navy left blue free to mean only “in use”. Second, I chose teal, not green, for the user’s own selection so it cannot be mistaken for “Confirmed”. Status colours are **never used alone**: every badge also has an icon and a text label (for example an hourglass icon with PENDING APPROVAL), so screens stay readable for colour-blind users and in greyscale print."));
 
 // ---------- 2.4 ----------
 body.push(H2("2.4 UX considerations"));
 body.push(bullet("**Show, don’t hide (FR-18).** Unqualified or maintenance equipment stays in the calendar as a grey row with an icon and the reason in words, so a student knows whom to contact."));
-body.push(bullet("**A slot picker without scripts.** Each free slot is a Bootstrap `btn-check` checkbox styled as a calendar cell. Booked and held slots are not inputs at all, so they cannot be selected. A CSS counter shows “2 slot(s) selected” live, and a `:has()` rule keeps **Hold slot & continue** inactive until something is selected."));
-body.push(bullet("**Visible time pressure (BR-03).** The booking page shows the 5-minute hold as a mm:ss countdown and a shrinking progress bar that turns amber and then red. Both are pure CSS animations; the server will set their offset from `hold_expires_at`, so a refresh does not reset the clock."));
+body.push(bullet("**A slot picker without scripts.** Each free slot is a Bootstrap `btn-check` checkbox styled as a calendar cell. Booked and held slots are not inputs, a CSS counter shows “2 slot(s) selected” live, and a `:has()` rule keeps **Hold slot & continue** inactive until a slot is chosen."));
+body.push(bullet("**Visible time pressure (BR-03).** The 5-minute hold is a CSS-only mm:ss countdown and progress bar that turns amber, then red; the server will set its offset from `hold_expires_at`."));
 body.push(bullet("**Confirm destructive cascades.** Revoke, Set Maintenance and Cancel open a modal that states the consequence in numbers (“2 future reservations will be cancelled”)."));
 body.push(bullet("**Explain every outcome (NFR-13).** Rejections show the Administrator’s reason, system cancellations appear as a dismissible dashboard notice (e-mail is out of scope), and disabled buttons say why, such as “Check-in opens at 14:50”."));
-body.push(bullet("**Efficient, accessible and responsive.** Every core task is at most three clicks from the role’s menu (NFR-12). Inputs have visible labels, required fields are starred and focus is always visible in teal. Below 992 px the menu becomes an off-canvas drawer and the calendar scrolls inside its card (NFR-14)."));
+body.push(bullet("**Efficient, accessible and responsive.** Every core task is at most three clicks from the role’s menu (NFR-12). Inputs have visible labels, required fields are starred and focus is always visible in teal. On small screens the menu becomes a drawer (NFR-14)."));
 
 // ---------- 2.5 ----------
 body.push(H2("2.5 Frontend validation rules"));
-body.push(P("Because no custom JavaScript is used, validation relies on **HTML5 constraint attributes**, which the browser checks before a form is submitted. This gives instant feedback, but it is a convenience only: the same rules are re-checked in PHP, which stays authoritative (FR-19, NFR-04)."));
+body.push(P("With no custom JavaScript, validation relies on **HTML5 constraint attributes** checked by the browser on submit. This is instant feedback only; PHP re-checks every rule (FR-19, NFR-04)."));
 body.push(tableCaption("Validation rules implemented in the front end"));
 body.push(table(
   ["Screen", "Field", "Rule and HTML attributes"],
@@ -156,10 +157,11 @@ body.push(table(
   ],
   [16, 19, 65],
 ));
-body.push(P("Some rules compare two values or need the database: the two passwords must match, “From” must not be after “To”, selected slots must be adjacent, and an email must be unique. HTML alone cannot express these, so they are checked on the server and returned using Bootstrap’s `.is-invalid` and `.invalid-feedback` styles. These error states are already built into the pages (Figure 2.5)."));
+body.push(afterTable());
+body.push(P("Rules that compare values or need the database (matching passwords, “From” before “To”, adjacent slots, unique email) are checked on the server and shown with Bootstrap’s `.is-invalid` and `.invalid-feedback` styles, already built into the pages (Figure 2.5)."));
 
 body.push(H2("2.6 Reflection"));
-body.push(P("The hardest piece without JavaScript was the countdown, which I solved by animating a registered CSS integer (`@property`) and printing it with CSS counters. I also learned that overriding Bootstrap’s global background variable turns every input grey, so component-level variables are the safer place to customise."));
+body.push(P("The countdown was hardest without JavaScript; I animated a registered CSS integer (`@property`) and printed it with CSS counters. I also learned to customise Bootstrap through component variables, since changing its global background turned every input grey."));
 
 // ---------- 2.6 Screenshots ----------
 body.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun("2.7 User interface screenshots")], pageBreakBefore: true }));
