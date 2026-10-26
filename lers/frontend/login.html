@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · LERS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/lers.css">
+</head>
+<body class="d-flex align-items-center min-vh-100 py-4">
+  <main class="container">
+    <div class="row justify-content-center">
+      <div class="col-sm-10 col-md-7 col-lg-5 col-xl-4">
+        <div class="text-center mb-4">
+          <span class="lers-logo fs-3 d-inline-block" style="background:var(--lers-navy);color:#fff">LERS</span>
+          <h1 class="h5 mt-3 mb-0 text-navy">Laboratory Equipment Reservation System</h1>
+        </div>
+        <div class="card shadow-sm">
+          <div class="card-body p-4">
+            <h2 class="h4 mb-1 page-title">Sign in</h2>
+            <p class="text-body-secondary small mb-3">One sign-in for Administrators, Technicians, Researchers and Students.</p>
+            <div class="alert alert-danger d-flex align-items-center gap-2 py-2" role="alert">
+              <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>Invalid email or password.</div>
+            </div>
+            <form action="dashboard.html" method="post">
+              <div class="mb-3">
+                <label for="email" class="form-label req">Email</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                  <input type="email" class="form-control" id="email" name="email" maxlength="150"
+                         placeholder="name@university.lk" autocomplete="username" required autofocus>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label for="password" class="form-label req">Password</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                  <input type="password" class="form-control" id="password" name="password"
+                         autocomplete="current-password" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary w-100 py-2">Sign in</button>
+            </form>
+          </div>
+          <div class="card-footer bg-white text-center small text-body-secondary py-3">
+            <i class="bi bi-info-circle me-1"></i>No self-registration. Accounts are created by the Lab Administrator.
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
