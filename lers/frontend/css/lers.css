@@ -49,7 +49,11 @@ body { background: var(--lers-bg); }
   border-radius: .35rem; padding: .1rem .5rem;
 }
 .lers-sidebar { background: #fff; border-right: 1px solid var(--lers-border); }
-@media (min-width: 992px) { .lers-sidebar { min-height: calc(100vh - 56px); } }
+@media (min-width: 992px) {
+  .lers-sidebar { min-height: calc(100vh - 56px); flex: 0 0 230px; max-width: 230px; }
+  .lers-sidebar + main { flex: 1 1 0; width: auto; max-width: none; min-width: 0; }
+}
+.lers-sidebar .nav-link { white-space: nowrap; }
 .lers-sidebar .nav-link {
   color: #334155; border-radius: .375rem; padding: .55rem .75rem;
   border-left: 3px solid transparent;
