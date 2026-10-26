@@ -1,0 +1,101 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  body { margin:0; padding:24px; font-family: Arial, Helvetica, sans-serif; background:#fff; color:#222; width:1100px; }
+  .tier { border:2px solid #333; border-radius:8px; padding:12px 14px 14px; margin:0; }
+  .tier > h3 { margin:0 0 10px; font-size:15px; letter-spacing:.5px; }
+  .tier.alt { background:#f3f3f3; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .box { border:1.5px solid #555; border-radius:5px; background:#fff; padding:7px 10px; font-size:13px; text-align:center; flex:1; min-width:120px; }
+  .box small { display:block; color:#555; font-size:11px; margin-top:2px; }
+  .layer { border:1.5px dashed #777; border-radius:6px; padding:8px 10px 10px; margin-top:10px; background:#fff; }
+  .layer h4 { margin:0 0 7px; font-size:13px; }
+  .arrow { text-align:center; font-size:12px; color:#333; margin:4px 0; line-height:1.2; }
+  .arrow b { display:block; font-size:20px; line-height:1; }
+  .split { display:flex; gap:14px; align-items:stretch; }
+  .split > .main { flex:3; }
+  .split > .side { flex:1; display:flex; flex-direction:column; gap:8px; }
+  .side .box { flex:none; }
+  .side h4 { margin:10px 0 2px; font-size:13px; }
+  .actor { text-align:center; font-size:13px; margin-bottom:4px; }
+  .actor svg { display:block; margin:0 auto 2px; }
+  .db { display:flex; gap:12px; }
+</style></head>
+<body>
+<div class="actor">
+  <svg width="34" height="48" viewBox="0 0 34 48" fill="none" stroke="#222" stroke-width="2"><circle cx="17" cy="8" r="6"/><line x1="17" y1="14" x2="17" y2="32"/><line x1="4" y1="21" x2="30" y2="21"/><line x1="17" y1="32" x2="6" y2="46"/><line x1="17" y1="32" x2="28" y2="46"/></svg>
+  Administrator · Technician · Researcher · Student
+</div>
+<div class="arrow"><b>↓</b>uses (HTTP)</div>
+
+<div class="tier alt">
+  <h3>CLIENT TIER — Web Browser</h3>
+  <div class="row">
+    <div class="box">HTML / CSS Views<small>role-specific dashboards</small></div>
+    <div class="box">JavaScript<small>client-side validation · availability calendar · hold countdown</small></div>
+    <div class="box">fetch() / AJAX<small>calls JSON endpoints, reads {success, data, error}</small></div>
+  </div>
+</div>
+
+<div class="arrow"><b>⇅</b>page GET / form POST (HTML) &nbsp;·&nbsp; AJAX requests (JSON)</div>
+
+<div class="tier">
+  <h3>APPLICATION TIER — Apache + PHP 8 (XAMPP / WAMP), layered MVC</h3>
+  <div class="split">
+    <div class="main">
+      <div class="row">
+        <div class="box">Front Controller<small>public/index.php</small></div>
+        <div class="box">Router<small>hand-rolled, method + path</small></div>
+        <div class="box">Auth &amp; RBAC Guard<small>session · role check · CSRF token</small></div>
+      </div>
+      <div class="layer">
+        <h4>Controllers (one per module)</h4>
+        <div class="row">
+          <div class="box">Auth</div><div class="box">Admin<small>users · equipment</small></div>
+          <div class="box">Qualification<small>&amp; equipment status</small></div><div class="box">Reservation</div>
+          <div class="box">Approval</div><div class="box">Usage<small>check-in/out</small></div><div class="box">Report</div>
+        </div>
+      </div>
+      <div class="arrow"><b>↓</b></div>
+      <div class="layer" style="margin-top:0">
+        <h4>Services (business rules)</h4>
+        <div class="row">
+          <div class="box">ReservationService<small>hold → transactional commit</small></div>
+          <div class="box">ApprovalService</div>
+          <div class="box">QualificationService<small>cascading cancellations</small></div>
+          <div class="box">UsageService</div>
+          <div class="box">LifecycleSweeper<small>lazy expiry · no-show</small></div>
+          <div class="box">ReportService</div>
+        </div>
+      </div>
+      <div class="arrow"><b>↓</b></div>
+      <div class="layer" style="margin-top:0">
+        <h4>Models (PDO data access, prepared statements)</h4>
+        <div class="row">
+          <div class="box">UserModel</div><div class="box">EquipmentModel</div><div class="box">QualificationModel</div>
+          <div class="box">ReservationModel<small>lockEquipmentRow · findOverlapping</small></div><div class="box">UsageSessionModel</div>
+        </div>
+      </div>
+    </div>
+    <div class="side">
+      <h4>Presentation output</h4>
+      <div class="box">Views<small>PHP HTML templates</small></div>
+      <div class="box">JsonResponse<small>{success, data, error}</small></div>
+      <h4>Cross-cutting</h4>
+      <div class="box">Logger<small>file-based: conflicts, approvals, cancellations, errors</small></div>
+      <div class="box">config.php<small>lab hours 08:00–18:00 · hold 5 min · grace 15 min · DB credentials</small></div>
+      <div class="box">Session<small>regenerated on login · 30-min idle timeout</small></div>
+    </div>
+  </div>
+</div>
+
+<div class="arrow"><b>⇅</b>SQL inside InnoDB transactions (SELECT … FOR UPDATE) &nbsp;·&nbsp; append log lines</div>
+
+<div class="tier alt">
+  <h3>DATA TIER</h3>
+  <div class="db">
+    <div class="box" style="flex:3">MySQL 8 (InnoDB) — <b>lers_db</b><small>roles · users · equipment · qualifications · reservations · usage_sessions</small></div>
+    <div class="box" style="flex:1">File system<small>logs/app.log</small></div>
+  </div>
+</div>
+</body></html>

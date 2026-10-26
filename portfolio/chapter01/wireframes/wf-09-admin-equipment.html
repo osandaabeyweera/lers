@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Equipment</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#222;background:#fff;width:1000px;height:540px;overflow:hidden}
+.frame{border:2px solid #444;height:540px;display:flex;flex-direction:column}
+.top{height:42px;border-bottom:2px solid #444;display:flex;align-items:center;padding:0 14px;gap:14px;background:#e6e6e6}
+.logo{font-weight:bold;border:1.5px solid #444;padding:3px 8px;background:#fff}
+.top .sp{flex:1}
+.chip{border:1px solid #666;border-radius:10px;padding:2px 8px;font-size:11px;background:#fff}
+.body{flex:1;display:flex;min-height:0}
+.nav{width:180px;border-right:2px solid #444;padding:12px 0;background:#f4f4f4}
+.nav div{padding:8px 16px;border-bottom:1px solid #ddd}
+.nav .on{background:#cfcfcf;font-weight:bold;border-left:4px solid #333}
+.main{flex:1;padding:14px 18px;overflow:hidden}
+h2{margin:0 0 10px;font-size:17px}
+h3{margin:12px 0 6px;font-size:14px}
+.btn{display:inline-block;border:1.5px solid #333;border-radius:4px;padding:4px 10px;background:#fff;font-size:12px;margin-right:4px}
+.btn.pri{background:#555;color:#fff}
+.btn.dis{border-color:#bbb;color:#aaa;background:#f3f3f3}
+.in{border:1.5px solid #777;border-radius:3px;height:26px;background:#fff;padding:4px 7px;color:#888;font-size:12px}
+.lbl{font-size:11px;font-weight:bold;margin:8px 0 3px;color:#444}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #999;padding:5px 7px;text-align:left;font-size:12px}
+th{background:#e2e2e2}
+.badge{border:1px solid #555;border-radius:9px;padding:1px 7px;font-size:10px;white-space:nowrap}
+.badge.dark{background:#555;color:#fff}
+.note{border:1.5px dashed #777;background:#f6f6f6;padding:7px 10px;font-size:12px;margin-bottom:10px}
+.card{border:1.5px solid #555;border-radius:5px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.row{display:flex;gap:12px}
+.grow{flex:1}
+.ann{color:#555;font-style:italic;font-size:11px}
+.tile{flex:1;border:1.5px solid #555;border-radius:5px;padding:8px 10px}
+.tile b{display:block;font-size:20px;margin-top:3px}
+.modal{position:absolute;border:2px solid #222;background:#fff;box-shadow:6px 6px 0 #999;padding:12px 14px;width:330px}
+.x{color:#999}
+</style></head><body><div class="frame">
+<div class="top"><span class="logo">LERS</span><span>Laboratory Equipment Reservation System</span>
+<span class="sp"></span><span class="chip">Administrator</span><span>Lab Manager</span><span class="btn">Logout</span></div>
+<div class="body"><div class="nav"><div class="">Dashboard</div><div class="">Approval Queue</div><div class="">Users</div><div class="on">Equipment</div><div class="">Usage Reports</div><div class="">Change Password</div></div><div class="main" style="position:relative">
+<div class="row"><h2 class="grow">Equipment records</h2><span class="btn pri" style="height:26px">+ Add equipment</span></div>
+<div class="row">
+<div class="grow"><table><tr><th>Tag</th><th>Name</th><th>Category</th><th>Status</th><th>Requires approval</th><th>Actions</th></tr>
+<tr><td>SP-01</td><td>Spectrophotometer</td><td>Analytical</td><td><span class="badge">AVAILABLE</span></td><td>☐</td><td><span class="btn">Edit</span><span class="btn">Retire</span></td></tr>
+<tr><td>FM-01</td><td>Fluorescence Microscope</td><td>Imaging</td><td><span class="badge">AVAILABLE</span></td><td>☑</td><td><span class="btn">Edit</span><span class="btn">Retire</span></td></tr>
+<tr><td>CF-02</td><td>Centrifuge</td><td>Separation</td><td><span class="badge dark">MAINTENANCE</span></td><td>☐</td><td><span class="btn">Edit</span><span class="btn">Retire</span></td></tr>
+<tr><td class="x">OS-01</td><td class="x">Oscilloscope (old)</td><td class="x">Electronics</td><td><span class="badge">RETIRED</span></td><td class="x">☐</td><td class="x">—</td></tr>
+</table></div>
+<div class="card" style="width:250px"><b>Edit equipment — FM-01</b>
+  <div class="lbl">Asset tag</div><div class="in">FM-01</div>
+  <div class="lbl">Name</div><div class="in">Fluorescence Microscope</div>
+  <div class="lbl">Category / Location</div><div class="row"><div class="in grow">Imaging ▾</div><div class="in grow">Lab C-012</div></div>
+  <div class="lbl">Description</div><div class="in" style="height:40px"></div>
+  <div style="margin:8px 0">☑ <b>Requires explicit approval</b><br><span class="ann">Bookings go to the approval queue instead of auto-confirming.</span></div>
+  <span class="btn pri">Save</span><span class="btn">Cancel</span></div>
+</div></div></div>
+</div></body></html>

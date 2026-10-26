@@ -1,0 +1,122 @@
+@startuml
+!theme plain
+skinparam dpi 300
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam nodesep 40
+skinparam ranksep 50
+hide empty members
+
+enum Role <<enumeration>> {
+  ADMIN
+  TECHNICIAN
+  RESEARCHER
+  STUDENT
+}
+
+enum EquipmentStatus <<enumeration>> {
+  AVAILABLE
+  MAINTENANCE
+  RETIRED
+}
+
+enum ReservationStatus <<enumeration>> {
+  HELD
+  PENDING_APPROVAL
+  CONFIRMED
+  REJECTED
+  EXPIRED
+  IN_USE
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+}
+
+class User {
+  - userId : int
+  - fullName : string
+  - email : string
+  - passwordHash : string
+  - role : Role
+  - mustResetPassword : bool
+  - isActive : bool
+  - createdAt : DateTime
+  - lastLoginAt : DateTime [0..1]
+  + verifyPassword(plain : string) : bool
+  + changePassword(newPlain : string) : void
+  + deactivate() : void
+  + reactivate() : void
+  + isLabUser() : bool
+  + hasRole(role : Role) : bool
+}
+
+class Equipment {
+  - equipmentId : int
+  - assetTag : string
+  - name : string
+  - category : string
+  - location : string
+  - description : string
+  - requiresApproval : bool
+  - status : EquipmentStatus
+  + isBookable() : bool
+  + setMaintenance(by : User) : void
+  + setAvailable(by : User) : void
+  + retire() : void
+}
+
+class Qualification {
+  - qualificationId : int
+  - grantedAt : DateTime
+  - revokedAt : DateTime [0..1]
+  + isActive() : bool
+  + revoke(by : User) : void
+}
+
+class Reservation {
+  - reservationId : int
+  - startTime : DateTime
+  - endTime : DateTime
+  - purpose : string
+  - status : ReservationStatus
+  - holdExpiresAt : DateTime [0..1]
+  - decidedAt : DateTime [0..1]
+  - rejectionReason : string [0..1]
+  - cancelledAt : DateTime [0..1]
+  - cancelReason : string [0..1]
+  - createdAt : DateTime
+  + overlaps(start : DateTime, end : DateTime) : bool
+  + isBlocking(now : DateTime) : bool
+  + confirm() : void
+  + markPendingApproval() : void
+  + approve(admin : User) : void
+  + reject(admin : User, reason : string) : void
+  + cancel(by : User, reason : string) : void
+  + expire() : void
+  + markInUse() : void
+  + complete() : void
+  + markNoShow() : void
+  + canCheckIn(now : DateTime) : bool
+}
+
+class UsageSession {
+  - sessionId : int
+  - checkInAt : DateTime
+  - checkOutAt : DateTime [0..1]
+  + checkOut(at : DateTime) : void
+  + isOpen() : bool
+  + actualMinutes() : int
+}
+
+User "1" -- "0..*" Qualification : holds >
+Equipment "1" -- "0..*" Qualification : requires >
+User "1" -- "0..*" Qualification : grants\n(grantedBy) >
+User "1" -- "0..*" Reservation : books >
+Equipment "1" -- "0..*" Reservation : reserved in >
+User "0..1" -- "0..*" Reservation : decides /\ncancels >
+Reservation "1" *-- "0..1" UsageSession : records >
+
+User ..> Role
+Equipment ..> EquipmentStatus
+Reservation ..> ReservationStatus
+@enduml

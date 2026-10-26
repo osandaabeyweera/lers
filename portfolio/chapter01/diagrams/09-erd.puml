@@ -1,0 +1,93 @@
+@startuml
+!theme plain
+skinparam dpi 300
+skinparam defaultFontName Arial
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 60
+hide circle
+
+entity "roles" as roles {
+  * role_id : TINYINT <<PK>>
+  --
+  * role_name : VARCHAR(20) <<UK>>
+}
+
+entity "users" as users {
+  * user_id : INT <<PK>>
+  --
+  * role_id : TINYINT <<FK>>
+  * full_name : VARCHAR(100)
+  * email : VARCHAR(150) <<UK>>
+  * password_hash : VARCHAR(255)
+  * must_reset_password : BOOLEAN
+  * is_active : BOOLEAN
+  * created_at : DATETIME
+  created_by : INT <<FK>>
+  last_login_at : DATETIME
+}
+
+entity "equipment" as equipment {
+  * equipment_id : INT <<PK>>
+  --
+  * asset_tag : VARCHAR(30) <<UK>>
+  * name : VARCHAR(100)
+  * category : VARCHAR(50)
+  * location : VARCHAR(100)
+  description : TEXT
+  * requires_approval : BOOLEAN
+  * status : ENUM(AVAILABLE, MAINTENANCE, RETIRED)
+  * created_at : DATETIME
+  * updated_at : DATETIME
+}
+
+entity "qualifications" as qualifications {
+  * qualification_id : INT <<PK>>
+  --
+  * user_id : INT <<FK>>
+  * equipment_id : INT <<FK>>
+  * granted_by : INT <<FK>>
+  * granted_at : DATETIME
+  revoked_by : INT <<FK>>
+  revoked_at : DATETIME
+}
+
+entity "reservations" as reservations {
+  * reservation_id : INT <<PK>>
+  --
+  * user_id : INT <<FK>>
+  * equipment_id : INT <<FK>>
+  * start_time : DATETIME
+  * end_time : DATETIME
+  purpose : VARCHAR(255)
+  * status : ENUM(HELD, PENDING_APPROVAL, CONFIRMED,
+      REJECTED, EXPIRED, IN_USE, COMPLETED,
+      NO_SHOW, CANCELLED)
+  hold_expires_at : DATETIME
+  decided_by : INT <<FK>>
+  decided_at : DATETIME
+  rejection_reason : VARCHAR(255)
+  cancelled_by : INT <<FK>>
+  cancelled_at : DATETIME
+  cancel_reason : VARCHAR(255)
+  * created_at : DATETIME
+}
+
+entity "usage_sessions" as usage_sessions {
+  * session_id : INT <<PK>>
+  --
+  * reservation_id : INT <<FK, UK>>
+  * check_in_at : DATETIME
+  check_out_at : DATETIME
+}
+
+roles ||--o{ users : "assigned to"
+users ||--o{ qualifications : "holds"
+equipment ||--o{ qualifications : "covered by"
+users |o--o{ qualifications : "grants / revokes"
+users ||--o{ reservations : "books"
+equipment ||--o{ reservations : "reserved in"
+users |o--o{ reservations : "decides / cancels"
+reservations ||--o| usage_sessions : "records"
+users |o--o{ users : "created_by"
+@enduml

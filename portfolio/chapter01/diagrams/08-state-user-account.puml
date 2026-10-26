@@ -1,0 +1,18 @@
+@startuml
+!theme plain
+skinparam dpi 300
+skinparam defaultFontName Arial
+hide empty description
+
+[*] --> MUST_RESET_PASSWORD : Admin creates account\nwith temporary password\n(or root Admin seeded)
+
+MUST_RESET_PASSWORD --> ACTIVE : first login +\nnew password set
+ACTIVE --> MUST_RESET_PASSWORD : Admin resets password
+ACTIVE --> DEACTIVATED : Admin deactivates\n/ cancel future reservations
+MUST_RESET_PASSWORD --> DEACTIVATED : Admin deactivates
+DEACTIVATED --> ACTIVE : Admin reactivates
+
+MUST_RESET_PASSWORD : login allowed only to\nthe reset-password page
+ACTIVE : full role-based access
+DEACTIVATED : login refused;\nhistory retained
+@enduml

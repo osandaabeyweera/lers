@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Book Equipment</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#222;background:#fff;width:1000px;height:540px;overflow:hidden}
+.frame{border:2px solid #444;height:540px;display:flex;flex-direction:column}
+.top{height:42px;border-bottom:2px solid #444;display:flex;align-items:center;padding:0 14px;gap:14px;background:#e6e6e6}
+.logo{font-weight:bold;border:1.5px solid #444;padding:3px 8px;background:#fff}
+.top .sp{flex:1}
+.chip{border:1px solid #666;border-radius:10px;padding:2px 8px;font-size:11px;background:#fff}
+.body{flex:1;display:flex;min-height:0}
+.nav{width:180px;border-right:2px solid #444;padding:12px 0;background:#f4f4f4}
+.nav div{padding:8px 16px;border-bottom:1px solid #ddd}
+.nav .on{background:#cfcfcf;font-weight:bold;border-left:4px solid #333}
+.main{flex:1;padding:14px 18px;overflow:hidden}
+h2{margin:0 0 10px;font-size:17px}
+h3{margin:12px 0 6px;font-size:14px}
+.btn{display:inline-block;border:1.5px solid #333;border-radius:4px;padding:4px 10px;background:#fff;font-size:12px;margin-right:4px}
+.btn.pri{background:#555;color:#fff}
+.btn.dis{border-color:#bbb;color:#aaa;background:#f3f3f3}
+.in{border:1.5px solid #777;border-radius:3px;height:26px;background:#fff;padding:4px 7px;color:#888;font-size:12px}
+.lbl{font-size:11px;font-weight:bold;margin:8px 0 3px;color:#444}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #999;padding:5px 7px;text-align:left;font-size:12px}
+th{background:#e2e2e2}
+.badge{border:1px solid #555;border-radius:9px;padding:1px 7px;font-size:10px;white-space:nowrap}
+.badge.dark{background:#555;color:#fff}
+.note{border:1.5px dashed #777;background:#f6f6f6;padding:7px 10px;font-size:12px;margin-bottom:10px}
+.card{border:1.5px solid #555;border-radius:5px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.row{display:flex;gap:12px}
+.grow{flex:1}
+.ann{color:#555;font-style:italic;font-size:11px}
+.tile{flex:1;border:1.5px solid #555;border-radius:5px;padding:8px 10px}
+.tile b{display:block;font-size:20px;margin-top:3px}
+.modal{position:absolute;border:2px solid #222;background:#fff;box-shadow:6px 6px 0 #999;padding:12px 14px;width:330px}
+.x{color:#999}
+</style></head><body><div class="frame">
+<div class="top"><span class="logo">LERS</span><span>Laboratory Equipment Reservation System</span>
+<span class="sp"></span><span class="chip">Student</span><span>K. Silva</span><span class="btn">Logout</span></div>
+<div class="body"><div class="nav"><div class="">Dashboard</div><div class="on">Book Equipment</div><div class="">My Reservations</div><div class="">My Qualifications</div><div class="">Change Password</div></div><div class="main" style="position:relative">
+<h2>Equipment availability</h2>
+<div class="row" style="align-items:flex-end;margin-bottom:10px">
+  <div><div class="lbl">Date</div><div class="in" style="width:140px">Tue 14 Oct 2026 ▾</div></div>
+  <div><div class="lbl">Category</div><div class="in" style="width:150px">All categories ▾</div></div>
+  <div><div class="lbl">Search</div><div class="in" style="width:170px">equipment name…</div></div>
+  <span class="ann" style="margin-left:auto">Lab hours 08:00–18:00 · 30-min slots</span>
+</div>
+<table style="table-layout:fixed"><colgroup><col style="width:190px"><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup>
+<tr><th>Equipment</th><th style="font-size:9px;padding:3px 1px;text-align:center">08:00</th><th style="font-size:9px;padding:3px 1px;text-align:center"></th><th style="font-size:9px;padding:3px 1px;text-align:center">09:00</th><th style="font-size:9px;padding:3px 1px;text-align:center"></th><th style="font-size:9px;padding:3px 1px;text-align:center">10:00</th><th style="font-size:9px;padding:3px 1px;text-align:center"></th><th style="font-size:9px;padding:3px 1px;text-align:center">11:00</th><th style="font-size:9px;padding:3px 1px;text-align:center"></th><th style="font-size:9px;padding:3px 1px;text-align:center">12:00</th><th style="font-size:9px;padding:3px 1px;text-align:center"></th><th style="font-size:9px;padding:3px 1px;text-align:center">13:00</th><th style="font-size:9px;padding:3px 1px;text-align:center"></th><th style="font-size:9px;padding:3px 1px;text-align:center">14:00</th><th style="font-size:9px;padding:3px 1px;text-align:center"></th><th style="font-size:9px;padding:3px 1px;text-align:center">15:00</th><th style="font-size:9px;padding:3px 1px;text-align:center"></th><th style="font-size:9px;padding:3px 1px;text-align:center">16:00</th><th style="font-size:9px;padding:3px 1px;text-align:center"></th><th style="font-size:9px;padding:3px 1px;text-align:center">17:00</th><th style="font-size:9px;padding:3px 1px;text-align:center"></th></tr>
+<tr class=""><td style="white-space:nowrap">Spectrophotometer SP-01</td><td></td><td></td><td></td><td></td><td style="background:#fff;outline:3px solid #222;outline-offset:-3px"></td><td style="background:#fff;outline:3px solid #222;outline-offset:-3px"></td><td style="background:#888"></td><td style="background:#888"></td><td style="background:#888"></td><td></td><td></td><td></td><td></td><td></td><td style="background:repeating-linear-gradient(45deg,#bbb 0 3px,#fff 3px 6px)"></td><td style="background:repeating-linear-gradient(45deg,#bbb 0 3px,#fff 3px 6px)"></td><td></td><td></td><td></td><td></td></tr>
+<tr class=""><td style="white-space:nowrap">PCR Thermocycler PC-03</td><td style="background:#888"></td><td style="background:#888"></td><td style="background:#888"></td><td style="background:#888"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td style="background:#888"></td><td style="background:#888"></td><td style="background:#888"></td><td style="background:#888"></td><td></td><td></td><td></td><td></td></tr>
+<tr class=""><td style="white-space:nowrap">Fluorescence Microscope FM-01 ⓐ</td><td colspan="20" style="background:#eee;color:#888;text-align:center">🔒 Qualification required — contact a Technician</td></tr>
+<tr class=""><td style="white-space:nowrap">Centrifuge CF-02</td><td colspan="20" style="background:#eee;color:#888;text-align:center">🔧 Under maintenance — not bookable</td></tr>
+<tr class=""><td style="white-space:nowrap">Rotary Evaporator RE-02 ⓐ</td><td></td><td></td><td></td><td></td><td></td><td></td><td style="background:#888"></td><td style="background:#888"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<div class="row" style="margin-top:10px;font-size:11px;gap:16px">
+  <span>▢ Free</span><span>■ Booked</span><span>▨ Held by another user</span><span>⬚ Your selection</span><span>ⓐ requires Admin approval</span>
+</div>
+<div class="card" style="margin-top:12px;display:flex;align-items:center;gap:12px">
+  <div class="grow"><b>Selected:</b> Spectrophotometer SP-01 · Tue 14 Oct · 10:00 – 11:00</div>
+  <span class="btn">Clear</span><span class="btn pri">Hold slot &amp; continue →</span>
+</div></div></div>
+</div></body></html>

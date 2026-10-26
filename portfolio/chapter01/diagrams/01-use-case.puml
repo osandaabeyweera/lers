@@ -1,0 +1,94 @@
+@startuml
+!theme plain
+skinparam dpi 300
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 40
+left to right direction
+
+actor "Lab User" as LU <<abstract>>
+actor "Researcher" as RES
+actor "Student" as STU
+actor "Authenticated\nUser" as AU <<abstract>>
+actor "Administrator" as ADM
+actor "Technician" as TEC
+
+rectangle "Laboratory Equipment Reservation System" {
+  rectangle "Authentication" as PAUTH {
+    usecase "Login" as UC_LOGIN
+    usecase "Reset Password\n(forced, first login)" as UC_RESET
+    usecase "Change Password" as UC_CHPW
+    usecase "Logout" as UC_LOGOUT
+  }
+
+  rectangle "Booking & Usage" as PBOOK {
+    usecase "View Availability\nCalendar" as UC_CAL
+    usecase "Make Reservation" as UC_BOOK
+    usecase "Verify Qualification" as UC_VQ
+    usecase "Place Reservation Hold" as UC_HOLD
+    usecase "Check Booking Conflict" as UC_CONFLICT
+    usecase "Route for Approval" as UC_ROUTE
+    usecase "View My Reservations" as UC_MINE
+    usecase "Cancel Reservation" as UC_CANCEL
+    usecase "Check In / Check Out" as UC_CHECK
+    usecase "View My Qualifications" as UC_MYQ
+  }
+
+  rectangle "Administration" as PADM {
+    usecase "Manage User Accounts" as UC_USERS
+    usecase "Manage Equipment" as UC_EQUIP
+    usecase "Flag Equipment\nas Requires Approval" as UC_FLAG
+    usecase "Approve / Reject\nReservation" as UC_APPROVE
+    usecase "Provide Rejection\nReason" as UC_REASON
+    usecase "Generate Usage Report" as UC_REPORT
+  }
+
+  rectangle "Equipment Control" as PTEC {
+    usecase "Grant / Revoke\nQualification" as UC_QUAL
+    usecase "Update Equipment Status\n(Available / Maintenance)" as UC_STATUS
+    usecase "Cancel Affected\nReservations" as UC_CASCADE
+  }
+}
+
+' Actor generalisation
+RES -up-|> LU
+STU -up-|> LU
+
+LU -up-|> AU
+ADM -up-|> AU
+TEC -up-|> AU
+
+' Authentication (all roles via Authenticated User)
+AU --> UC_LOGIN
+AU --> UC_CHPW
+AU --> UC_LOGOUT
+UC_LOGIN <.. UC_RESET : <<extend>>
+
+' Lab User
+LU --> UC_CAL
+LU --> UC_BOOK
+LU --> UC_MINE
+LU --> UC_CANCEL
+LU --> UC_CHECK
+LU --> UC_MYQ
+UC_BOOK ..> UC_VQ : <<include>>
+UC_BOOK ..> UC_HOLD : <<include>>
+UC_BOOK ..> UC_CONFLICT : <<include>>
+UC_BOOK <.. UC_ROUTE : <<extend>>
+
+' Administrator 
+ADM --> UC_USERS
+ADM --> UC_EQUIP
+ADM --> UC_APPROVE
+ADM --> UC_REPORT
+UC_EQUIP <.. UC_FLAG : <<extend>>
+UC_APPROVE <.. UC_REASON : <<extend>>
+
+' Technician 
+TEC --> UC_QUAL
+TEC --> UC_STATUS
+UC_QUAL <.. UC_CASCADE : <<extend>>
+UC_STATUS <.. UC_CASCADE : <<extend>>
+
+@enduml

@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+skinparam dpi 300
+skinparam defaultFontName Arial
+hide empty description
+
+[*] --> AVAILABLE : Admin adds equipment
+
+AVAILABLE --> MAINTENANCE : Technician sets Maintenance\n/ cancel future CONFIRMED +\nPENDING_APPROVAL reservations
+MAINTENANCE --> AVAILABLE : Technician sets Available
+
+AVAILABLE --> RETIRED : Admin retires\n/ cancel future reservations
+MAINTENANCE --> RETIRED : Admin retires
+
+RETIRED --> [*]
+
+AVAILABLE : bookable (for qualified users)
+MAINTENANCE : visible on calendar, not bookable
+RETIRED : hidden from calendar,\nkept for reports
+@enduml

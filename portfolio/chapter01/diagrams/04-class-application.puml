@@ -1,0 +1,164 @@
+@startuml
+!theme plain
+skinparam dpi 300
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam nodesep 25
+skinparam ranksep 45
+skinparam packageStyle rectangle
+left to right direction
+hide empty members
+
+package "Core" {
+  class Router {
+    - routes : array
+    + get(path, handler) : void
+    + post(path, handler) : void
+    + dispatch(method, uri) : void
+  }
+  class Database <<singleton>> {
+    - pdo : PDO
+    + {static} get() : Database
+    + beginTransaction() : void
+    + commit() : void
+    + rollBack() : void
+  }
+  class Logger {
+    - logFile : string
+    + info(event, context) : void
+    + warning(event, context) : void
+    + error(event, context) : void
+  }
+  class JsonResponse {
+    + {static} ok(data) : void
+    + {static} fail(code, message, httpStatus) : void
+  }
+  class Session {
+    + currentUser() : User [0..1]
+    + regenerate() : void
+    + csrfToken() : string
+    + verifyCsrf(token) : bool
+  }
+}
+
+package "Controllers" {
+  abstract class BaseController {
+    # session : Session
+    # requireLogin() : void
+    # requireRole(roles : Role[]) : void
+    # render(view, data) : void
+    # json(data) : void
+  }
+  class AuthController {
+    + showLogin() / login() / logout()
+    + showReset() / resetPassword()
+  }
+  class AdminController {
+    + users() / saveUser() / toggleUser()
+    + equipment() / saveEquipment() / retire()
+  }
+  class QualificationController {
+    + index() / grant() / revoke()
+    + setEquipmentStatus()
+  }
+  class ReservationController {
+    + calendar() / availability()
+    + hold() / confirm() / cancel() / mine()
+  }
+  class ApprovalController {
+    + queue() / approve() / reject()
+  }
+  class UsageController {
+    + checkIn() / checkOut()
+  }
+  class ReportController {
+    + usage() / exportCsv()
+  }
+}
+
+package "Services" {
+  class AuthService {
+    + attempt(email, password) : User [0..1]
+    + forceReset(user, newPassword) : void
+  }
+  class ReservationService {
+    + availability(equipmentId, date, user) : Slot[]
+    + placeHold(user, equipmentId, start, end) : Reservation
+    + commit(reservationId, purpose) : Reservation
+    + cancel(reservationId, by, reason) : void
+    - assertQualified(user, equipment) : void
+    - assertNoConflict(equipmentId, start, end, excludeId) : void
+  }
+  class ApprovalService {
+    + approve(reservationId, admin) : void
+    + reject(reservationId, admin, reason) : void
+  }
+  class QualificationService {
+    + grant(userId, equipmentId, tech) : void
+    + revoke(userId, equipmentId, tech) : int
+    + setEquipmentStatus(equipmentId, status, tech) : int
+  }
+  class UsageService {
+    + checkIn(reservationId, user) : UsageSession
+    + checkOut(reservationId, user) : UsageSession
+  }
+  class LifecycleSweeper {
+    + sweep(now) : void
+    - expireHolds(now) : int
+    - expireStalePending(now) : int
+    - markNoShows(now) : int
+  }
+  class ReportService {
+    + scheduledVsActual(from, to) : array
+    + noShows(from, to) : array
+    + utilisationByRole(from, to) : array
+    + openSessions() : array
+  }
+}
+
+package "Models" {
+  abstract class BaseModel {
+    # db : Database
+  }
+  class UserModel
+  class EquipmentModel
+  class QualificationModel
+  class ReservationModel {
+    + lockEquipmentRow(equipmentId) : void
+    + findOverlapping(equipmentId, start, end, excludeId) : Reservation[]
+  }
+  class UsageSessionModel
+}
+
+Router --> BaseController : dispatches to
+BaseController <|-- AuthController
+BaseController <|-- AdminController
+BaseController <|-- QualificationController
+BaseController <|-- ReservationController
+BaseController <|-- ApprovalController
+BaseController <|-- UsageController
+BaseController <|-- ReportController
+BaseController --> Session
+BaseController ..> JsonResponse
+
+AuthController --> AuthService
+ReservationController --> ReservationService
+ApprovalController --> ApprovalService
+QualificationController --> QualificationService
+UsageController --> UsageService
+ReportController --> ReportService
+ReservationController ..> LifecycleSweeper : sweep() before read
+
+Services ..> Models : uses
+AuthService ..[hidden]> UserModel
+BaseModel <|-- UserModel
+BaseModel <|-- EquipmentModel
+BaseModel <|-- QualificationModel
+BaseModel <|-- ReservationModel
+BaseModel <|-- UsageSessionModel
+BaseModel --> Database
+
+ReservationService ..> Logger
+ApprovalService ..> Logger
+QualificationService ..> Logger
+@enduml

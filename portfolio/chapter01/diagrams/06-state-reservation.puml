@@ -1,0 +1,42 @@
+@startuml
+!theme plain
+skinparam dpi 300
+skinparam defaultFontName Arial
+hide empty description
+
+[*] --> HELD : Lab User selects slot\n[qualified AND AVAILABLE AND no overlap]\n/ hold_expires_at = now + 5 min
+
+HELD --> CONFIRMED : confirm()\n[re-check passes AND NOT requiresApproval]
+HELD --> PENDING_APPROVAL : confirm()\n[re-check passes AND requiresApproval]
+HELD --> EXPIRED : confirm() [conflict / revoked]\nor now > hold_expires_at
+
+PENDING_APPROVAL --> CONFIRMED : Admin approves
+PENDING_APPROVAL --> REJECTED : Admin rejects\n/ rejection_reason
+PENDING_APPROVAL --> EXPIRED : now ≥ start_time\n(no decision)
+PENDING_APPROVAL --> CANCELLED : user cancels, or\nqualification revoked /\nequipment → MAINTENANCE
+
+CONFIRMED --> IN_USE : check-in\n[start − 10 min ≤ now ≤ start + 15 min]
+CONFIRMED --> NO_SHOW : now > start + 15 min\n∧ no check-in
+CONFIRMED --> CANCELLED : user cancels [now < start], or\nqualification revoked /\nequipment → MAINTENANCE
+
+IN_USE --> COMPLETED : check-out\n/ usage_session.check_out_at = now
+
+REJECTED --> [*]
+EXPIRED --> [*]
+CANCELLED --> [*]
+NO_SHOW --> [*]
+COMPLETED --> [*]
+
+note right of IN_USE
+  If the user forgets to check out the
+  reservation stays IN_USE; the session
+  is still closable late and is flagged
+  as "not checked out" in reports.
+end note
+
+note bottom of HELD
+  Time-based transitions are applied lazily by
+  LifecycleSweeper.sweep() at the start of each
+  read request (no cron job required).
+end note
+@enduml

@@ -1,0 +1,67 @@
+@startuml
+!theme plain
+skinparam dpi 300
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign left
+autonumber
+
+actor "Lab User" as U
+participant "Browser (JS)" as B
+participant "ReservationController" as C
+participant "ReservationService" as S
+participant "ReservationModel" as M
+database "MySQL" as DB
+
+== Step 1 — select a slot (place hold) ==
+U -> B : select equipment + 30-min slot(s)
+B -> C : POST /reservations/hold {equipmentId, start, end}
+C -> C : requireRole(RESEARCHER, STUDENT), verify CSRF
+C -> S : placeHold(user, equipmentId, start, end)
+S -> S : validate slot (lab hours, 30-min grid,\nsame day, start in future)
+S -> M : active qualification?
+M -> DB : SELECT … FROM qualifications\nWHERE revoked_at IS NULL
+alt not qualified / equipment not AVAILABLE
+  S --> C : DomainException
+  C --> B : JSON {success:false, error:"NOT_QUALIFIED"}
+else ok
+  S -> DB : BEGIN
+  S -> M : lockEquipmentRow(equipmentId)
+  M -> DB : SELECT … FROM equipment WHERE id=? FOR UPDATE
+  S -> M : findOverlapping(equipmentId, start, end)
+  M -> DB : SELECT … FROM reservations\nWHERE equipment_id=? AND start<?end AND end>?start\nAND status blocking
+  alt overlap found
+    S -> DB : ROLLBACK
+    C --> B : JSON {success:false, error:"SLOT_TAKEN"}
+  else free
+    S -> M : insert status=HELD, hold_expires_at=now+5min
+    S -> DB : COMMIT
+    C --> B : JSON {success:true, data:{reservationId, holdExpiresAt}}
+    B --> U : show booking form with 5-min countdown
+  end
+end
+
+== Step 2 — confirm (transactional commit) ==
+U -> B : enter purpose, click Confirm
+B -> C : POST /reservations/{id}/confirm {purpose}
+C -> S : commit(id, purpose)
+S -> DB : BEGIN
+S -> M : lockEquipmentRow(equipmentId)
+S -> M : re-read reservation (must be HELD and not expired)
+S -> M : re-check qualification + equipment status
+S -> M : findOverlapping(…, excludeId = id)
+alt hold expired / conflict / qualification revoked
+  S -> M : status = EXPIRED
+  S -> DB : COMMIT
+  S ->> S : Logger.warning("conflict_detected")
+  C --> B : JSON {success:false, error:"HOLD_EXPIRED"}
+else equipment.requiresApproval
+  S -> M : status = PENDING_APPROVAL
+  S -> DB : COMMIT
+  C --> B : JSON {success:true, data:{status:"PENDING_APPROVAL"}}
+else
+  S -> M : status = CONFIRMED
+  S -> DB : COMMIT
+  C --> B : JSON {success:true, data:{status:"CONFIRMED"}}
+end
+B --> U : show outcome
+@enduml
