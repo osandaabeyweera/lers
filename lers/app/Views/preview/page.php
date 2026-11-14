@@ -20,6 +20,8 @@
       event.preventDefault();
       const modal = form.closest('.modal');
       if (modal) bootstrap.Modal.getInstance(modal)?.hide();
+      const panel = form.closest('.offcanvas');
+      if (panel) bootstrap.Offcanvas.getInstance(panel)?.hide();
       bootstrap.Toast.getOrCreateInstance(document.getElementById('previewToast')).show();
     });
   });
