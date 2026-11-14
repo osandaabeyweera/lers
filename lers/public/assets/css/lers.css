@@ -177,3 +177,9 @@ label.slot:hover { border-color: var(--lers-teal); background: #F0FDFA; }
 .lers-actions .dropdown-item.text-danger:hover, .lers-actions .dropdown-item.text-danger:focus { background: #FEF2F2; }
 .lers-actions .dropdown-item:active { background: var(--lers-navy); color: #fff; }
 .lers-actions .dropdown-item:active i { color: #fff; }
+
+/* Compact table columns: status pills, short values and the Actions menu take
+   only the width they need, so spare width goes to text columns (name, email…). */
+.table .col-fit, .table td:has(> .lers-actions) { width: 1%; white-space: nowrap; }
+.table td:has(> .lers-actions) { padding-left: 3.5rem; }   /* gap between Status and Actions */
+.table .col-fit .small { white-space: normal; min-width: 12rem; }   /* e.g. a cancellation reason under a status */

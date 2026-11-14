@@ -63,7 +63,7 @@ final class Auth
             flash('warning', 'Please sign in to continue.');
             redirect('/login');
         }
-        // FR-05: someone with a temporary password can only open the Change Password page
+        // FR-03: someone with a temporary password can only open the Change Password page
         if (!empty($_SESSION['must_reset']) && request_path() !== '/password') {
             redirect('/password');
         }
