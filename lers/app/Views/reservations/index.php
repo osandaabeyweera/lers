@@ -24,10 +24,16 @@ $table = function (array $rows, bool $withActions): void { ?>
               <?php if ($withActions): ?>
                 <td class="text-end text-nowrap">
                   <?php if ($r['can_change']): ?>
-                    <a class="btn btn-sm btn-outline-primary" href="<?= url('/reservations/' . $r['reservation_id'] . '/edit') ?>">Change</a>
-                    <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#cancelModal"
-                            data-action="<?= url('/reservations/' . $r['reservation_id'] . '/cancel') ?>"
-                            data-what="<?= e($r['equipment_name'] . ', ' . date('j M', strtotime($r['start_time'])) . ' ' . substr($r['start_time'], 11, 5)) ?>">Cancel</button>
+                    <?php $what = $r['equipment_name'] . ', ' . date('j M', strtotime($r['start_time'])) . ' ' . substr($r['start_time'], 11, 5); ?>
+                    <?= action_menu([
+                        ['label' => 'Change', 'icon' => 'bi-pencil-square', 'href' => url('/reservations/' . $r['reservation_id'] . '/edit')],
+                        'divider',
+                        ['label' => 'Cancel booking', 'icon' => 'bi-x-circle', 'danger' => true, 'attrs' => [
+                            'data-bs-toggle' => 'modal', 'data-bs-target' => '#cancelModal',
+                            'data-action' => url('/reservations/' . $r['reservation_id'] . '/cancel'),
+                            'data-what'   => $what,
+                        ]],
+                    ], 'Actions for ' . $what) ?>
                   <?php else: ?>
                     <span class="text-body-secondary">—</span>
                   <?php endif; ?>
