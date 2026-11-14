@@ -1,0 +1,163 @@
+/* LERS – shared stylesheet layered on top of Bootstrap 5.3.3.
+   Only colour tokens, status badges, the slot calendar and the hold countdown
+   live here; layout and components come from Bootstrap utilities. */
+
+/* ---------- 1. Colour tokens ---------- */
+:root {
+  --lers-navy: #1F3A5F;        /* primary: top bar, primary buttons, headings */
+  --lers-navy-dark: #162B47;
+  --lers-teal: #0F766E;        /* accent: selection and keyboard focus */
+  --lers-teal-soft: #CCFBF1;
+  --lers-bg: #F5F7FA;          /* page background behind white cards */
+  --lers-border: #CBD5E1;
+
+  --bs-primary: var(--lers-navy);
+  --bs-primary-rgb: 31, 58, 95;
+  --bs-link-color: var(--lers-navy);
+  --bs-link-color-rgb: 31, 58, 95;
+  --bs-link-hover-color: var(--lers-teal);
+  --bs-link-hover-color-rgb: 15, 118, 110;
+  --bs-focus-ring-color: rgba(15, 118, 110, .3);
+}
+
+body { background: var(--lers-bg); }
+
+.btn-primary {
+  --bs-btn-bg: var(--lers-navy); --bs-btn-border-color: var(--lers-navy);
+  --bs-btn-hover-bg: var(--lers-navy-dark); --bs-btn-hover-border-color: var(--lers-navy-dark);
+  --bs-btn-active-bg: #11233A; --bs-btn-active-border-color: #11233A;
+  --bs-btn-disabled-bg: var(--lers-navy); --bs-btn-disabled-border-color: var(--lers-navy);
+  --bs-btn-focus-shadow-rgb: 15, 118, 110;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--lers-navy); --bs-btn-border-color: var(--lers-navy);
+  --bs-btn-hover-bg: var(--lers-navy); --bs-btn-hover-border-color: var(--lers-navy);
+  --bs-btn-active-bg: var(--lers-navy); --bs-btn-active-border-color: var(--lers-navy);
+  --bs-btn-focus-shadow-rgb: 15, 118, 110;
+}
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: var(--lers-teal);
+  box-shadow: 0 0 0 .25rem rgba(15, 118, 110, .25);
+}
+.form-check-input:checked { background-color: var(--lers-teal); border-color: var(--lers-teal); }
+.text-navy { color: var(--lers-navy) !important; }
+
+/* ---------- 2. Shell: top bar and role navigation ---------- */
+.lers-topbar { background: var(--lers-navy); }
+.lers-logo {
+  background: #fff; color: var(--lers-navy); font-weight: 800; letter-spacing: .05em;
+  border-radius: .35rem; padding: .1rem .5rem;
+}
+.lers-sidebar { background: #fff; border-right: 1px solid var(--lers-border); }
+@media (min-width: 992px) {
+  .lers-sidebar { min-height: calc(100vh - 56px); flex: 0 0 230px; max-width: 230px; }
+  .lers-sidebar + main { flex: 1 1 0; width: auto; max-width: none; min-width: 0; }
+}
+.lers-sidebar .nav-link { white-space: nowrap; }
+.lers-sidebar .nav-link {
+  color: #334155; border-radius: .375rem; padding: .55rem .75rem;
+  border-left: 3px solid transparent;
+}
+.lers-sidebar .nav-link:hover { background: #F1F5F9; color: var(--lers-navy); }
+.lers-sidebar .nav-link.active {
+  background: #E6EEF7; color: var(--lers-navy); font-weight: 600; border-left-color: var(--lers-teal);
+}
+.page-title { color: var(--lers-navy); font-weight: 700; }
+
+/* ---------- 3. Status badges (one colour per state, always with icon + text) ---------- */
+.status {
+  display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap;
+  padding: .25em .65em; border-radius: 50rem; border: 1px solid transparent;
+  font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase;
+}
+.status-confirmed, .status-available, .status-qualified, .status-active
+  { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+.status-pending, .status-maintenance, .status-must-reset
+  { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+.status-in-use { background: #DBEAFE; color: #1E40AF; border-color: #93C5FD; }
+.status-held {
+  background: repeating-linear-gradient(45deg, var(--lers-teal-soft) 0 4px, #fff 4px 8px);
+  color: #115E59; border-color: #5EEAD4;
+}
+.status-completed, .status-retired, .status-not-qualified
+  { background: #F1F5F9; color: #334155; border-color: #CBD5E1; }
+.status-rejected, .status-no-show, .status-cancelled, .status-revoked, .status-deactivated
+  { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; }
+
+/* ---------- 4. Availability calendar (pure CSS slot picker) ---------- */
+.cal { table-layout: fixed; min-width: 960px; margin: 0; }
+.cal th, .cal td { padding: 2px; vertical-align: middle; }
+.cal thead th { font-size: .7rem; font-weight: 600; color: #475569; text-align: left; }
+.cal .eq-col { width: 230px; padding: .35rem .5rem; }
+.cal .eq-name { font-weight: 600; font-size: .9rem; line-height: 1.2; }
+.cal .eq-meta { font-size: .72rem; color: #64748B; }
+
+.slot {
+  display: block; height: 34px; margin: 0; border-radius: 4px;
+  border: 1px solid var(--lers-border); background: #fff;
+}
+label.slot { cursor: pointer; }
+label.slot:hover { border-color: var(--lers-teal); background: #F0FDFA; }
+.btn-check:checked + .slot {
+  background: var(--lers-teal); border-color: var(--lers-teal);
+  display: flex; align-items: center; justify-content: center; color: #fff;
+}
+.btn-check:checked + .slot::after { content: "\F26E"; font-family: "bootstrap-icons"; font-size: 1rem; }
+.btn-check:focus-visible + .slot { outline: 3px solid var(--lers-teal); outline-offset: 1px; }
+.slot-booked { background: #94A3B8; border-color: #94A3B8; cursor: not-allowed; }
+.slot-held {
+  background: repeating-linear-gradient(45deg, #CBD5E1 0 4px, #fff 4px 8px);
+  cursor: not-allowed;
+}
+.slot-past { background: #F1F5F9; border-style: dashed; cursor: not-allowed; }
+.cal-blocked {
+  background: #F1F5F9; color: #475569; font-size: .85rem; text-align: center;
+  border-radius: 4px; height: 34px;
+}
+.legend-swatch { display: inline-block; width: 18px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: .3rem; border: 1px solid var(--lers-border); }
+.legend-swatch.selected { background: var(--lers-teal); border-color: var(--lers-teal); }
+
+/* Live selection count and "Hold" button state, without JavaScript:
+   CSS counters count the checked slots, :has() reacts to "nothing selected". */
+.booking-form { counter-reset: picked; }
+.booking-form .btn-check:checked { counter-increment: picked; }
+.picked-count::before { content: counter(picked); font-weight: 700; }
+.booking-form:not(:has(.btn-check:checked)) .btn-hold { pointer-events: none; opacity: .5; }
+.booking-form:not(:has(.btn-check:checked)) .picked-some,
+.booking-form:has(.btn-check:checked) .picked-none { display: none; }
+
+/* ---------- 5. Five-minute hold countdown (CSS animation only) ----------
+   The server will set --hold-elapsed from hold_expires_at, e.g. -28s = 04:32 left. */
+@property --hold-t { syntax: "<integer>"; inherits: true; initial-value: 0; }
+@property --hold-m { syntax: "<integer>"; inherits: true; initial-value: 0; }
+@property --hold-s { syntax: "<integer>"; inherits: true; initial-value: 0; }
+@keyframes hold-tick { from { --hold-t: 300; } to { --hold-t: 0; } }
+@keyframes hold-bar {
+  0% { width: 100%; background-color: var(--lers-teal); }
+  70% { background-color: var(--lers-teal); }
+  85% { background-color: #D97706; }
+  100% { width: 0%; background-color: #B91C1C; }
+}
+@keyframes hold-reveal { to { display: block; } }
+@keyframes hold-conceal { to { display: none; } }
+
+.hold { --hold-elapsed: 0s; }
+.hold-timer {
+  animation: hold-tick 300s linear forwards; animation-delay: var(--hold-elapsed);
+  --hold-m: calc(var(--hold-t) / 60 - 0.5);
+  --hold-s: calc(var(--hold-t) - var(--hold-m) * 60);
+  counter-reset: hm var(--hold-m) hs var(--hold-s);
+  font-variant-numeric: tabular-nums; font-weight: 700;
+}
+.hold-timer::after { content: counter(hm) ":" counter(hs, decimal-leading-zero); }
+.hold-bar { animation: hold-bar 300s linear forwards; animation-delay: var(--hold-elapsed); }
+.hold-expired { display: none; animation: hold-reveal 1ms forwards; animation-delay: calc(300s + var(--hold-elapsed)); }
+.hold-live { animation: hold-conceal 1ms forwards; animation-delay: calc(300s + var(--hold-elapsed)); }
+
+/* ---------- 6. Small helpers ---------- */
+.card { border-color: #E2E8F0; }
+.card-header { background: #fff; font-weight: 600; color: var(--lers-navy); }
+.stat-tile .stat-value { font-size: 1.6rem; font-weight: 700; color: var(--lers-navy); }
+.table > :not(caption) > * > * { padding: .6rem .7rem; }
+.table thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: #475569; background: #F8FAFC; }
+.req::after { content: " *"; color: #B91C1C; }
