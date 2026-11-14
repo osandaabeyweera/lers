@@ -38,6 +38,37 @@ function redirect(string $path): never
     exit;
 }
 
+/**
+ * One "Actions ▾" button with a dropdown menu for a table row.
+ * $items: ['label' => 'Edit', 'icon' => 'bi-pencil', 'attrs' => [...], 'danger' => false]
+ *         or the string 'divider' for a separator line (put it before red, destructive items).
+ */
+function action_menu(array $items, string $ariaLabel = 'Actions'): string
+{
+    $html = '<div class="dropdown lers-actions">'
+          . '<button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"'
+          . ' data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . e($ariaLabel) . '"'
+          . " data-bs-popper-config='{\"strategy\":\"fixed\"}'>Actions</button>"   // "fixed" = not clipped by the table
+          . '<ul class="dropdown-menu dropdown-menu-end">';
+
+    foreach ($items as $item) {
+        if ($item === 'divider') {
+            $html .= '<li><hr class="dropdown-divider"></li>';
+            continue;
+        }
+        $attrs = '';
+        foreach ($item['attrs'] ?? [] as $name => $value) {
+            $attrs .= ' ' . $name . '="' . e((string) $value) . '"';
+        }
+        $class = 'dropdown-item' . (!empty($item['danger']) ? ' text-danger' : '');
+        $inner = '<i class="bi ' . $item['icon'] . '" aria-hidden="true"></i>' . e($item['label']);
+        $html .= isset($item['href'])
+            ? '<li><a class="' . $class . '" href="' . e($item['href']) . '"' . $attrs . '>' . $inner . '</a></li>'
+            : '<li><button type="button" class="' . $class . '"' . $attrs . '>' . $inner . '</button></li>';
+    }
+    return $html . '</ul></div>';
+}
+
 /** Coloured status pill for a reservation status (styles from the Chapter 02 lers.css). */
 function reservation_badge(string $status): string
 {

@@ -81,14 +81,19 @@ $badges    = [
               <?php if ($retired): ?>
                 <span class="text-body-secondary">—</span>
               <?php else: ?>
-                <button class="btn btn-sm btn-outline-primary" type="button"
-                        data-bs-toggle="offcanvas" data-bs-target="#equipmentPanel"
-                        data-mode="edit" data-item="<?= e(json_encode($editData)) ?>">Edit</button>
-                <button class="btn btn-sm btn-outline-secondary" type="button"
-                        data-bs-toggle="modal" data-bs-target="#retireModal"
-                        data-action="<?= url('/admin/equipment/' . $item['equipment_id'] . '/retire') ?>"
-                        data-tag="<?= e($item['asset_tag']) ?>"
-                        data-bookings="<?= (int) $item['future_bookings'] ?>">Retire</button>
+                <?= action_menu([
+                    ['label' => 'Edit', 'icon' => 'bi-pencil-square', 'attrs' => [
+                        'data-bs-toggle' => 'offcanvas', 'data-bs-target' => '#equipmentPanel',
+                        'data-mode' => 'edit', 'data-item' => json_encode($editData),
+                    ]],
+                    'divider',
+                    ['label' => 'Retire', 'icon' => 'bi-archive', 'danger' => true, 'attrs' => [
+                        'data-bs-toggle' => 'modal', 'data-bs-target' => '#retireModal',
+                        'data-action'   => url('/admin/equipment/' . $item['equipment_id'] . '/retire'),
+                        'data-tag'      => $item['asset_tag'],
+                        'data-bookings' => (int) $item['future_bookings'],
+                    ]],
+                ], 'Actions for ' . $item['asset_tag']) ?>
               <?php endif; ?>
             </td>
           </tr>

@@ -167,3 +167,13 @@ label.slot:hover { border-color: var(--lers-teal); background: #F0FDFA; }
 .lers-panel .offcanvas-header { background: var(--lers-navy); color: #fff; }
 .lers-panel .offcanvas-header .btn-close { filter: invert(1) grayscale(1) brightness(2); }
 .lers-panel .offcanvas-footer { border-top: 1px solid var(--bs-border-color); padding: 1rem; background: #fff; }
+
+/* Row "Actions" menu (one button per row instead of many) */
+.lers-actions { display: inline-block; }
+.lers-actions .dropdown-menu { min-width: 12rem; font-size: .9rem; padding: .3rem; border-radius: .5rem; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
+.lers-actions .dropdown-item { display: flex; align-items: center; gap: .55rem; border-radius: .35rem; padding: .45rem .7rem; }
+.lers-actions .dropdown-item i { width: 1rem; color: #64748B; }
+.lers-actions .dropdown-item.text-danger i { color: inherit; }
+.lers-actions .dropdown-item.text-danger:hover, .lers-actions .dropdown-item.text-danger:focus { background: #FEF2F2; }
+.lers-actions .dropdown-item:active { background: var(--lers-navy); color: #fff; }
+.lers-actions .dropdown-item:active i { color: #fff; }
