@@ -14,7 +14,7 @@ final class Qualification
             'SELECT e.equipment_id, e.asset_tag, e.name, e.status
                FROM qualifications q
                JOIN equipment e ON e.equipment_id = q.equipment_id
-              WHERE q.user_id = ? AND q.revoked_at IS NULL
+              WHERE q.user_id = ? AND q.revoked_at IS NULL AND e.status <> "RETIRED"
               ORDER BY e.name'
         );
         $stmt->execute([$userId]);

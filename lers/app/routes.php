@@ -40,7 +40,7 @@ $router->get('/reservations/{id}/edit',    [ReservationController::class, 'edit'
 $router->post('/reservations/{id}',        [ReservationController::class, 'update']);  // Update
 $router->post('/reservations/{id}/cancel', [ReservationController::class, 'cancel']);  // Delete (soft)
 
-// Change password (every role; FR-05)
+// Change password (every role; FR-06) and forced reset (FR-03)
 $router->get('/password',  [PasswordController::class, 'show']);
 $router->post('/password', [PasswordController::class, 'update']);
 
@@ -48,6 +48,7 @@ $router->post('/password', [PasswordController::class, 'update']);
 $router->get('/admin/approvals',        [PreviewController::class, 'approvals']);
 $router->get('/admin/users',            [PreviewController::class, 'users']);
 $router->get('/admin/reports',          [PreviewController::class, 'reports']);
+$router->get('/admin/default-access',   [PreviewController::class, 'defaultAccess']);   // CR-02
 $router->get('/tech/qualifications',    [PreviewController::class, 'qualifications']);
 $router->get('/tech/equipment-status',  [PreviewController::class, 'equipmentStatus']);
 $router->get('/calendar',               [PreviewController::class, 'calendar']);

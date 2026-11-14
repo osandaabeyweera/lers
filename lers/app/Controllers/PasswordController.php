@@ -7,7 +7,7 @@ use App\Core\Auth;
 use App\Core\View;
 use App\Models\User;
 
-/** Change Password, for every role. Also the forced reset after a temporary password (FR-05). */
+/** Change Password, for every role. Also the forced reset after a temporary password (FR-03). */
 final class PasswordController
 {
     public function show(): void

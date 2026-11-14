@@ -13,6 +13,7 @@ $menus = [
         ['/admin/approvals',  'bi-inbox',       'Approval Queue'],
         ['/admin/users',      'bi-people',      'Users'],
         ['/admin/equipment',  'bi-box-seam',    'Equipment'],
+        ['/admin/default-access', 'bi-diagram-3', 'Default Access'],
         ['/admin/reports',    'bi-bar-chart',   'Usage Reports'],
     ],
     'TECHNICIAN' => [

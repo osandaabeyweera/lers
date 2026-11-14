@@ -16,7 +16,7 @@ $table = function (array $rows, bool $withActions): void { ?>
               <td class="text-nowrap"><?= e(date('D j M Y', strtotime($r['start_time']))) ?></td>
               <td class="text-nowrap"><?= e(substr($r['start_time'], 11, 5)) ?> – <?= e(substr($r['end_time'], 11, 5)) ?></td>
               <td class="small"><?= e($r['purpose'] ?? '') ?></td>
-              <td>
+              <td class="col-fit">
                 <?= reservation_badge($r['status']) ?>
                 <?php if ($r['rejection_reason']): ?><div class="small text-body-secondary mt-1">Reason: “<?= e($r['rejection_reason']) ?>”</div><?php endif; ?>
                 <?php if ($r['cancel_reason']): ?><div class="small text-body-secondary mt-1"><?= e($r['cancel_reason']) ?></div><?php endif; ?>

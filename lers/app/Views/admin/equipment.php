@@ -69,8 +69,8 @@ $badges    = [
             <td<?= $muted ?>><?= e($item['name']) ?></td>
             <td<?= $muted ?>><?= e($item['category']) ?></td>
             <td<?= $muted ?>><?= e($item['location']) ?></td>
-            <td><span class="status <?= $badgeClass ?>"><i class="bi <?= $badgeIcon ?>" aria-hidden="true"></i><?= e(strtolower($item['status'])) ?></span></td>
-            <td class="text-nowrap">
+            <td class="col-fit"><span class="status <?= $badgeClass ?>"><i class="bi <?= $badgeIcon ?>" aria-hidden="true"></i><?= e(strtolower($item['status'])) ?></span></td>
+            <td class="col-fit">
               <?php if ($item['requires_approval']): ?>
                 <i class="bi bi-shield-check text-warning-emphasis"></i> Yes
               <?php else: ?>
