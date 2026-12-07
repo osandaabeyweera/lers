@@ -108,18 +108,7 @@ body.push(P("Chapter 03 left me with a working toolchain: Apache and PHP 8.2 fro
 // ---------- 4.2 ----------
 body.push(H2("4.2 Repository setup and project structure"));
 body.push(H3("4.2.1 Version control"));
-body.push(P("All work lives in one local Git repository. The portfolio chapters sit in `portfolio/` and the application in `lers/`, so each chapter’s commit sits next to the code it describes. I commit each small working step on its own, with a message that says what changed. Table 4.1 shows the commits that make up this step."));
-body.push(tableCaption("Commits for the first implementation step"));
-body.push(table(
-  ["Commit", "Date", "What it added"],
-  [
-    ["c8c207b", "26 Oct 2026", "The eleven static Bootstrap pages from Chapter 02 (`lers/frontend/`). They became the starting point for the PHP views."],
-    ["89a6020", "14 Nov 2026", "The back-end skeleton: front controller, `Core` classes, models, `schema.sql`, `seed.sql` and the `.gitignore`. 48 files, about 2,900 lines."],
-    ["69f020d … dc3ec69", "14 Nov 2026", "Small user-interface steps on top of the skeleton (side-panel forms, one Actions menu per row, CR-02 previews). None of them changed the schema."],
-  ],
-  [20, 18, 62],
-));
-body.push(afterTable());
+body.push(P("All work lives in one local Git repository. The portfolio chapters sit in `portfolio/` and the application in `lers/`, so each chapter’s commit sits next to the code it describes. I commit each small working step on its own, with a message that says what changed."));
 body.push(P("The `.gitignore` was written **before** the first back-end commit. It has three lines: `config/config.local.php` (the database password), `logs/*.log` (runtime error logs, whose messages can include SQL details), and `.vscode/` (editor settings). A committed `config.example.php` shows which values `config.local.php` needs, so the project can be set up again without the real password ever being in Git history."));
 
 body.push(H3("4.2.2 Directory structure"));
@@ -159,7 +148,7 @@ body.push(bullet("**Least privilege.** The application connects as `lers_app`, w
 body.push(bullet("**One connection class.** `App\\Core\\Database::get()` creates a single PDO connection per request with `ERRMODE_EXCEPTION` (errors become exceptions that the front controller logs, NFR-18), `FETCH_ASSOC`, and `ATTR_EMULATE_PREPARES => false`, so PHP sends real prepared statements to MySQL (NFR-02). Every new connection also runs `SET time_zone = '+05:30'`, which is the fix for the clock bug described in Chapter 03."));
 
 body.push(H3("4.3.2 Tables and integrity constraints"));
-body.push(P("The schema has the five entities named in the proposal plus the `roles` lookup table from Chapter 01. It also keeps the two lockout columns that Chapter 03 added to `users`. Table 4.2 lists what each table enforces at the database level, so that a bug in PHP cannot store invalid data."));
+body.push(P("The schema has the five entities named in the proposal plus the `roles` lookup table from Chapter 01. It also keeps the two lockout columns that Chapter 03 added to `users`. Table 4.1 lists what each table enforces at the database level, so that a bug in PHP cannot store invalid data."));
 body.push(tableCaption("LERS tables and the rules the database enforces"));
 body.push(table(
   ["Table", "Purpose", "Constraints enforced by MySQL"],
