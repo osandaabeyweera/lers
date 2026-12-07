@@ -11,7 +11,7 @@ final class Qualification
     public static function activeForUser(int $userId): array
     {
         $stmt = Database::get()->prepare(
-            'SELECT e.equipment_id, e.asset_tag, e.name, e.status
+            'SELECT e.equipment_id, e.asset_tag, e.name, e.location, e.status, q.granted_at
                FROM qualifications q
                JOIN equipment e ON e.equipment_id = q.equipment_id
               WHERE q.user_id = ? AND q.revoked_at IS NULL AND e.status <> "RETIRED"

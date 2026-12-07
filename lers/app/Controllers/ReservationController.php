@@ -34,10 +34,22 @@ final class ReservationController
     public function create(): void
     {
         Auth::requireRole(...Auth::LAB_USER_ROLES);
+        // Optional pre-fill from a link, e.g. "Request this time" after a rejection with a suggested slot (CR-03).
+        // Only values that pass the same checks as the form are used.
         $preselect = (int) ($_GET['equipment'] ?? 0);
+        $date  = (string) ($_GET['date'] ?? '');
+        $start = (string) ($_GET['start'] ?? '');
+        $end   = (string) ($_GET['end'] ?? '');
+        $slots = self::slotTimes();
+        $d     = \DateTime::createFromFormat('!Y-m-d', $date);
+        $validDate = $d && $d->format('Y-m-d') === $date && $date >= date('Y-m-d');
+
         $this->renderForm(null, [
-            'equipment_id' => $preselect ?: '', 'date' => date('Y-m-d', strtotime('+1 day')),
-            'start' => '09:00', 'end' => '10:00', 'purpose' => '',
+            'equipment_id' => $preselect ?: '',
+            'date'    => $validDate ? $date : date('Y-m-d', strtotime('+1 day')),
+            'start'   => in_array($start, $slots, true) ? $start : '09:00',
+            'end'     => in_array($end, $slots, true) ? $end : '10:00',
+            'purpose' => '',
         ], [], null);
     }
 

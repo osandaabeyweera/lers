@@ -8,29 +8,36 @@ use PDO;
 use Throwable;
 
 /**
- * Business rules for booking (CRUD 2: Create, Update, Delete).
+ * Business rules for booking (CRUD 2: Create, Update, Delete) and approval.
  *
  * Every change runs inside ONE transaction that first LOCKS the equipment row
  * (SELECT … FOR UPDATE). If two users try to book the same slot at the same
  * moment, the second one waits for the first to finish, then sees the new
  * booking in its overlap check and is refused. Two users can never get the
- * same slot (FR-21, NFR-06).
+ * same confirmed slot (FR-21, NFR-06).
  */
 final class ReservationService
 {
-    /** BR-04: reservations in these states block the slot for everyone else. */
+    /** BR-04: reservations in these states block the slot. */
     private const BLOCKING = "(status IN ('PENDING_APPROVAL','CONFIRMED','IN_USE')
                                OR (status = 'HELD' AND hold_expires_at > NOW()))";
 
     /**
+     * CR-03: on high-demand equipment a Researcher has priority, so a Student's
+     * request that is only PENDING_APPROVAL does not block them. Only bookings
+     * that are actually confirmed (or being used / held) do.
+     */
+    private const BLOCKING_CONFIRMED = "(status IN ('CONFIRMED','IN_USE')
+                                         OR (status = 'HELD' AND hold_expires_at > NOW()))";
+
+    /**
      * CREATE a reservation.
-     * @return string the new status: CONFIRMED, or PENDING_APPROVAL for flagged equipment (BR-05)
+     * @return string the new status: CONFIRMED, or PENDING_APPROVAL when a Student books flagged equipment (BR-05, CR-03)
      */
     public static function book(int $userId, int $equipmentId, string $start, string $end, ?string $purpose): string
     {
         return self::inTransaction(function (PDO $pdo) use ($userId, $equipmentId, $start, $end, $purpose): string {
-            $equipment = self::lockAndCheck($pdo, $userId, $equipmentId, $start, $end, 0);
-            $status    = $equipment['requires_approval'] ? 'PENDING_APPROVAL' : 'CONFIRMED';
+            $status = self::lockAndCheck($pdo, $userId, $equipmentId, $start, $end, 0);
 
             $pdo->prepare(
                 'INSERT INTO reservations (user_id, equipment_id, start_time, end_time, purpose, status)
@@ -43,14 +50,13 @@ final class ReservationService
 
     /**
      * UPDATE: move one of the user's own bookings to a new time / purpose.
-     * A new time for flagged equipment needs a fresh approval.
+     * A Student's new time on flagged equipment needs a fresh approval.
      */
     public static function reschedule(int $userId, int $reservationId, string $start, string $end, ?string $purpose): string
     {
         return self::inTransaction(function (PDO $pdo) use ($userId, $reservationId, $start, $end, $purpose): string {
             $current = self::findChangeable($pdo, $userId, $reservationId);
-            $equipment = self::lockAndCheck($pdo, $userId, (int) $current['equipment_id'], $start, $end, $reservationId);
-            $status    = $equipment['requires_approval'] ? 'PENDING_APPROVAL' : 'CONFIRMED';
+            $status  = self::lockAndCheck($pdo, $userId, (int) $current['equipment_id'], $start, $end, $reservationId);
 
             $pdo->prepare(
                 'UPDATE reservations
@@ -75,13 +81,120 @@ final class ReservationService
         });
     }
 
+    /**
+     * Administrator decision on a PENDING_APPROVAL booking (FR-28).
+     * Approve → CONFIRMED, but only if no confirmed booking has taken the slot meanwhile.
+     * Reject  → REJECTED with a reason the Student sees (it can say which other time to request).
+     * The equipment row and the request are locked, so a decision can't be made twice.
+     */
+    public static function decide(int $adminId, int $reservationId, bool $approve, ?string $reason = null): void
+    {
+        self::inTransaction(function (PDO $pdo) use ($adminId, $reservationId, $approve, $reason): void {
+            $stmt = $pdo->prepare('SELECT equipment_id FROM reservations WHERE reservation_id = ?');
+            $stmt->execute([$reservationId]);
+            $equipmentId = (int) $stmt->fetchColumn();
+
+            // same lock order as booking: equipment first, then the request
+            $pdo->prepare('SELECT equipment_id FROM equipment WHERE equipment_id = ? FOR UPDATE')->execute([$equipmentId]);
+            $stmt = $pdo->prepare('SELECT status, start_time, end_time FROM reservations WHERE reservation_id = ? FOR UPDATE');
+            $stmt->execute([$reservationId]);
+            $r = $stmt->fetch();
+
+            if (!$r || $r['status'] !== 'PENDING_APPROVAL') {
+                throw new BookingException('This request is no longer pending. It may have been cancelled or already decided.');
+            }
+            if (strtotime($r['start_time']) <= time()) {
+                throw new BookingException('This booking has already started, so it can no longer be approved.');
+            }
+
+            if ($approve) {
+                // a Researcher may have confirmed the same slot after the Student asked (CR-03)
+                $stmt = $pdo->prepare(
+                    'SELECT COUNT(*) FROM reservations
+                      WHERE equipment_id = ? AND reservation_id <> ?
+                        AND start_time < ? AND end_time > ? AND ' . self::BLOCKING_CONFIRMED
+                );
+                $stmt->execute([$equipmentId, $reservationId, $r['end_time'], $r['start_time']]);
+                if ((int) $stmt->fetchColumn() > 0) {
+                    throw new BookingException('A confirmed booking now overlaps this time, so it can\'t be approved. Reject it and ask the Student to request a different time.');
+                }
+            }
+
+            $pdo->prepare(
+                'UPDATE reservations
+                    SET status = ?, decided_by = ?, decided_at = NOW(), rejection_reason = ?
+                  WHERE reservation_id = ?'
+            )->execute([$approve ? 'CONFIRMED' : 'REJECTED', $adminId, $approve ? null : $reason, $reservationId]);
+        });
+    }
+
+    /** BR-06: a pending request whose start time has passed without a decision becomes EXPIRED (lazy sweep, BR-11). */
+    public static function expireStalePending(): void
+    {
+        Database::get()->exec(
+            "UPDATE reservations SET status = 'EXPIRED'
+              WHERE status = 'PENDING_APPROVAL' AND start_time <= NOW()"
+        );
+    }
+
+    /**
+     * The first free slot of the same length on this equipment: later the same day
+     * first, then the following days (up to 7 days ahead), inside lab hours (BR-01).
+     * Shown to the Administrator as a hint for the rejection message ("please request … instead").
+     *
+     * $afterRequest = true skips the requested slot itself (used when it isn't in conflict).
+     *
+     * @return array{0: string, 1: string}|null  [start, end] as 'Y-m-d H:i:s', or null if none found
+     */
+    public static function suggestSlot(int $equipmentId, string $requestedStart, string $requestedEnd, int $excludeId,
+                                       bool $afterRequest = false): ?array
+    {
+        $length = strtotime($requestedEnd) - strtotime($requestedStart);
+        $day    = strtotime(date('Y-m-d', strtotime($requestedStart)));
+
+        $stmt = Database::get()->prepare(
+            'SELECT start_time, end_time FROM reservations
+              WHERE equipment_id = ? AND reservation_id <> ?
+                AND end_time > ? AND start_time < ? AND ' . self::BLOCKING
+        );
+        $stmt->execute([$equipmentId, $excludeId, date('Y-m-d H:i:s', $day), date('Y-m-d H:i:s', $day + 8 * 86400)]);
+        $taken = array_map(fn ($b) => [strtotime($b['start_time']), strtotime($b['end_time'])], $stmt->fetchAll());
+
+        for ($d = 0; $d < 7; $d++) {
+            $date  = date('Y-m-d', $day + $d * 86400);
+            $close = strtotime($date . ' ' . LAB_CLOSE);
+            $first = strtotime($date . ' ' . LAB_OPEN);
+            if ($d === 0) {
+                // same day: start at the requested time, or just after it when the requested time itself is free
+                $first = max($first, strtotime($afterRequest ? $requestedEnd : $requestedStart));
+            }
+            for ($s = $first; $s + $length <= $close; $s += SLOT_MINUTES * 60) {
+                $e = $s + $length;
+                if ($s <= time()) {
+                    continue;
+                }
+                $free = true;
+                foreach ($taken as [$ts, $te]) {
+                    if ($s < $te && $e > $ts) {
+                        $free = false;
+                        break;
+                    }
+                }
+                if ($free) {
+                    return [date('Y-m-d H:i:s', $s), date('Y-m-d H:i:s', $e)];
+                }
+            }
+        }
+        return null;
+    }
+
     // ------------------------------------------------------------------ rules
 
     /**
      * Lock the equipment row, then check every rule again on the server.
-     * @return array the equipment row
+     * @return string the status the booking should get (CONFIRMED or PENDING_APPROVAL)
      */
-    private static function lockAndCheck(PDO $pdo, int $userId, int $equipmentId, string $start, string $end, int $excludeId): array
+    private static function lockAndCheck(PDO $pdo, int $userId, int $equipmentId, string $start, string $end, int $excludeId): string
     {
         // 1. lock the equipment row until COMMIT
         $stmt = $pdo->prepare('SELECT equipment_id, status, requires_approval FROM equipment WHERE equipment_id = ? FOR UPDATE');
@@ -103,20 +216,28 @@ final class ReservationService
             throw new BookingException('You are not qualified to use this equipment. A Technician grants qualifications after training.');
         }
 
+        // The booker's role, read from the database (never trusted from the browser)
+        $stmt = $pdo->prepare('SELECT r.role_name FROM users u JOIN roles r ON r.role_id = u.role_id WHERE u.user_id = ?');
+        $stmt->execute([$userId]);
+        $role      = $stmt->fetchColumn();
+        $flagged   = (bool) $equipment['requires_approval'];
+        $priority  = $flagged && $role === 'RESEARCHER';   // CR-03: Researchers go ahead of pending Student requests
+
         // 4. BR-04: no overlap with another blocking reservation.
         //    Two bookings overlap when  new.start < existing.end  AND  new.end > existing.start
         $stmt = $pdo->prepare(
             'SELECT COUNT(*) FROM reservations
               WHERE equipment_id = ? AND reservation_id <> ?
                 AND start_time < ? AND end_time > ?
-                AND ' . self::BLOCKING
+                AND ' . ($priority ? self::BLOCKING_CONFIRMED : self::BLOCKING)
         );
         $stmt->execute([$equipmentId, $excludeId, $end, $start]);
         if ((int) $stmt->fetchColumn() > 0) {
             throw new BookingException('This time overlaps another booking for this equipment. Please choose a different time.');
         }
 
-        return $equipment;
+        // 5. BR-05 as amended by CR-03: only Students need approval on flagged equipment
+        return $flagged && $role === 'STUDENT' ? 'PENDING_APPROVAL' : 'CONFIRMED';
     }
 
     /** The user's own reservation, locked, and still allowed to change (future CONFIRMED / PENDING_APPROVAL). */
