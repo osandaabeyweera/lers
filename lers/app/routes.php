@@ -5,11 +5,13 @@
 // =====================================================================
 declare(strict_types=1);
 
+use App\Controllers\ApprovalController;
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
 use App\Controllers\EquipmentController;
 use App\Controllers\PasswordController;
 use App\Controllers\PreviewController;
+use App\Controllers\QualificationController;
 use App\Controllers\ReservationController;
 
 /** @var App\Core\Router $router */
@@ -40,12 +42,19 @@ $router->get('/reservations/{id}/edit',    [ReservationController::class, 'edit'
 $router->post('/reservations/{id}',        [ReservationController::class, 'update']);  // Update
 $router->post('/reservations/{id}/cancel', [ReservationController::class, 'cancel']);  // Delete (soft)
 
+// Hybrid approval queue (Administrator; FR-27, FR-28, UC-03)
+$router->get('/admin/approvals',                [ApprovalController::class, 'index']);
+$router->post('/admin/approvals/{id}/approve',  [ApprovalController::class, 'approve']);
+$router->post('/admin/approvals/{id}/reject',   [ApprovalController::class, 'reject']);
+
+// My Qualifications (Researchers and Students; FR-25, CR-02 request preview)
+$router->get('/qualifications', [QualificationController::class, 'index']);
+
 // Change password (every role; FR-06) and forced reset (FR-03)
 $router->get('/password',  [PasswordController::class, 'show']);
 $router->post('/password', [PasswordController::class, 'update']);
 
 // Finished Chapter 02 screens whose functions come in later chapters (navigable previews)
-$router->get('/admin/approvals',        [PreviewController::class, 'approvals']);
 $router->get('/admin/users',            [PreviewController::class, 'users']);
 $router->get('/admin/reports',          [PreviewController::class, 'reports']);
 $router->get('/admin/default-access',   [PreviewController::class, 'defaultAccess']);   // CR-02

@@ -8,6 +8,7 @@ that continue the Chapter 01 numbering (last baseline IDs: FR-40, BR-11, UC-15, 
 |----|-------|--------|
 | CR-01 | Self-registration for Lab Users | Implemented (interim) |
 | CR-02 | Default access, equipment requests, technician scope and ownership | Planned – UI previews only |
+| CR-03 | Researcher priority on high-demand equipment | Implemented |
 
 ---
 
@@ -49,12 +50,24 @@ In practice:
 | FR-41 | Academic profile | Sign-up and the Administrator's user form capture **faculty** (required for Lab Users), **year of study** (Students, 1–4) and **specialization** (optional). Lab Users can view, but not change, their own profile. | M |
 | FR-42 | Manage default access rules | The Administrator creates, edits and deactivates rules. A rule has conditions – faculty (required), role (Student / Researcher / both), year of study (optional, "any" if empty), specialization (optional) – and one or more equipment items to grant. | M |
 | FR-43 | Default qualifications at first login | At a Lab User's **first successful login**, the system grants an active qualification for every equipment item in every active rule that matches the user's profile. Granter is recorded as *System (default rule)*. The dashboard shows a one-time notice listing what was granted. | M |
-| FR-44 | Request equipment access | The Lab User dashboard has a **Request Equipment** card. The user selects an item they are not yet qualified for, adds an optional reason (≤ 255 characters) and submits. The card lists the user's requests with their status (Pending, Approved, Rejected with reason, Cancelled). A pending request can be cancelled. | M |
+| FR-44 | Request equipment access | Lab Users have a **My Qualifications** page (sidebar and dashboard card). One table lists the equipment they can book, each labelled with how it was granted, followed by their open requests (**awaiting approval**, then **not approved** with the reason). Approved requests leave the request rows and appear as qualifications. A **Request equipment** button at the top opens a slide-in form: the user selects an item they are not yet qualified for, adds an optional reason (≤ 255 characters) and submits. An awaiting request can be cancelled; a not-approved one can be requested again. | M |
 | FR-45 | Request routing | A request is shown only to the Technicians who **own** the requested equipment. | M |
 | FR-46 | Decide qualification requests | The Technician dashboard has a **Qualification Requests** card listing pending requests for equipment they own, with the requester's role, faculty, year and reason. **Approve** creates the qualification (granter = that Technician). **Reject** requires a reason, which the user sees. The first decision wins; a second Technician sees "already decided". | M |
 | FR-47 | Technician scope | When creating or editing a Technician, the Administrator selects **one or more equipment categories** as that Technician's scope. | M |
 | FR-48 | Equipment ownership | Optionally, the Administrator marks individual equipment items **in the Technician's scope** as owned by that Technician. An item can have more than one owner. | S |
 | FR-49 | Ownership overview | The Administrator's equipment list shows each item's owners, and flags items that have no owner (requests for them cannot be decided). | S |
+
+### Status names shown to users
+
+| Stored value | Label in the UI | Meaning |
+|--------------|-----------------|---------|
+| `qualifications.source = DEFAULT_RULE` | **Default access** | Granted automatically at first sign-in by a default access rule (FR-43). |
+| `qualifications.source = REQUEST` | **Approved request** | Granted when an owning Technician approved the user's request (FR-46). |
+| `qualifications.source = MANUAL` | **Added by technician** | Granted directly by a Technician (FR-13). |
+| `qualification_requests.status = PENDING` | **Awaiting approval** | Sent, not yet decided. |
+| `qualification_requests.status = REJECTED` | **Not approved** | Rejected, with the Technician's reason. |
+| `qualification_requests.status = APPROVED` | (not listed as a request) | Shown as an *Approved request* qualification instead. |
+| `qualification_requests.status = CANCELLED` | (hidden) | Cancelled by the user, or by the system (BR-16). |
 
 ### Business rules
 
@@ -111,3 +124,35 @@ In practice:
 
 The UI for CR-02 is in the system now as **previews with sample data**. The back end belongs with
 qualification gating in **Chapter 06** of the work plan, because it changes how qualifications are granted.
+
+---
+
+## CR-03 – Researcher priority on high-demand equipment
+
+**Reason:** some equipment is in high demand, and Researchers (postgraduate and faculty users) get priority on it.
+Under the proposal's hybrid approval, *every* booking for flagged equipment waited for the Administrator, which slowed Researchers down with no benefit.
+Now only Student bookings for that equipment need approval.
+
+**Scope note:** the proposal lists "role-based duration/priority-window booking limits" as out of scope (v2).
+This change is narrower than that: it adds no time windows or duration limits, only *who* needs approval on a flagged item.
+
+| ID | Change |
+|----|--------|
+| FR-10 (amended) | The Administrator marks individual equipment as **high demand** ("requires approval"). In the UI the flag reads *High demand: Students need approval*. |
+| BR-05 (amended) | A booking for **non-flagged** equipment auto-confirms. A booking for **flagged** equipment becomes PENDING_APPROVAL **when the booker is a Student**, and auto-confirms when the booker is a Researcher. The role is read from the database inside the booking transaction. |
+| FR-26 / FR-27 (amended) | Auto-confirmation and approval routing follow the amended BR-05. |
+| FR-23 (UI) | In the booking form, flagged equipment shows *(needs Admin approval)* to Students and *(high demand)* to Researchers. |
+| BR-04 (amended) | On flagged equipment, a Student's **PENDING_APPROVAL** request does **not** block a Researcher: the Researcher's booking is confirmed even if it overlaps the waiting request. It still blocks other Students. CONFIRMED, IN_USE and live HELD bookings block everyone, as before. |
+| FR-28 (amended) | **Approve** re-checks the slot inside the transaction. If a confirmed booking (for example a Researcher's) now overlaps the request, approval is refused and the Approval Queue marks the request as a **time conflict**, naming who booked it and when. |
+| FR-28 (amended, message) | The rejection reason is a **message to the Student** and can tell them which other time to request. For a time conflict the message is pre-filled ("A Researcher has priority on this equipment and has booked this time. Please request a different time, for example …"), using the next free slot of the same length on that equipment (later the same day first, then up to 7 days ahead, inside lab hours). The Administrator can edit it before rejecting. The Student then makes a new booking for that time, which goes through all the normal checks. |
+
+No database change: the existing `equipment.requires_approval` flag and `reservations.rejection_reason` column are reused.
+
+**Example (demo data):** K. Silva asks for FM-01 09:00–11:00. Later, Demo Researcher books FM-01 10:00–11:00
+and is confirmed at once. In the Approval Queue, K. Silva's request shows **time conflict**; Approve is not offered.
+The Administrator selects **Reject**; the message is pre-filled asking K. Silva to request the next free two-hour slot instead.
+
+**Demo data:** *Fluorescence Microscope FM-01* (Imaging) is flagged, and both demo Lab Users are qualified for it,
+so the Student → approval queue → Approve / Reject flow can be shown.
+
+**Future option (not built):** store the suggested time as structured data, so the Student can book it with one click instead of reading it from the message.

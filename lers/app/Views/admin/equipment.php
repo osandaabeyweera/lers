@@ -42,7 +42,7 @@ $badges    = [
 <div class="card shadow-sm">
   <div class="table-responsive">
     <table class="table align-middle mb-0">
-      <thead><tr><th>Tag</th><th>Name</th><th>Category</th><th>Location</th><th>Status</th><th>Approval</th><th class="text-end">Actions</th></tr></thead>
+      <thead><tr><th>Tag</th><th>Name</th><th>Category</th><th>Location</th><th>Status</th><th>Student approval</th><th class="text-end">Actions</th></tr></thead>
       <tbody>
         <?php if ($items === []): ?>
           <tr><td colspan="7" class="text-center text-body-secondary py-4">No equipment matches your search.</td></tr>
@@ -72,7 +72,7 @@ $badges    = [
             <td class="col-fit"><span class="status <?= $badgeClass ?>"><i class="bi <?= $badgeIcon ?>" aria-hidden="true"></i><?= e(strtolower($item['status'])) ?></span></td>
             <td class="col-fit">
               <?php if ($item['requires_approval']): ?>
-                <i class="bi bi-shield-check text-warning-emphasis"></i> Yes
+                <i class="bi bi-shield-check text-warning-emphasis"></i> Required
               <?php else: ?>
                 <span class="text-body-secondary">No</span>
               <?php endif; ?>
@@ -154,8 +154,8 @@ $badges    = [
     </div>
     <div class="form-check form-switch p-3 ps-5 rounded border bg-warning-subtle">
       <input class="form-check-input" type="checkbox" role="switch" id="needsAppr" name="requires_approval"<?= $form['requires_approval'] ? ' checked' : '' ?>>
-      <label class="form-check-label fw-semibold" for="needsAppr">Requires explicit approval</label>
-      <div class="small text-body-secondary">Bookings go to the approval queue and are not confirmed automatically.</div>
+      <label class="form-check-label fw-semibold" for="needsAppr">High demand: Students need approval</label>
+      <div class="small text-body-secondary">Student bookings go to the approval queue. Researchers have priority and are confirmed straight away.</div>
     </div>
   </div>
 

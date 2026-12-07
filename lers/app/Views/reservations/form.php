@@ -47,7 +47,7 @@ $message = fn (string $f): string => isset($errors[$f]) ? '<div class="invalid-f
                   <?= (int) $form['equipment_id'] === (int) $eq['equipment_id'] ? ' selected' : '' ?>
                   <?= $reason ? ' disabled' : '' ?>>
                   <?= e($eq['name'] . ' ' . $eq['asset_tag'] . ' – ' . $eq['location']) ?>
-                  <?= $reason ? ' (' . e($reason) . ')' : ($eq['requires_approval'] ? ' (needs approval)' : '') ?>
+                  <?= $reason ? ' (' . e($reason) . ')' : ($eq['requires_approval'] ? (\App\Core\Auth::role() === 'STUDENT' ? ' (needs Admin approval)' : ' (high demand)') : '') ?>
                 </option>
               <?php endforeach; ?>
             </select>
@@ -103,7 +103,7 @@ $message = fn (string $f): string => isset($errors[$f]) ? '<div class="invalid-f
     <div class="alert alert-success d-flex gap-2"><i class="bi bi-check-circle-fill fs-5"></i>
       <div><strong>Booking confirmed</strong><br><span class="small">Equipment that does not need approval is confirmed straight away after the conflict check.</span></div></div>
     <div class="alert alert-warning d-flex gap-2"><i class="bi bi-hourglass-split fs-5"></i>
-      <div><strong>Pending approval</strong><br><span class="small">Approval-flagged equipment goes to the Administrator's queue. The slot stays reserved for you.</span></div></div>
+      <div><strong>Pending approval</strong><br><span class="small">High-demand equipment booked by a Student goes to the Administrator's queue. The slot stays reserved for you. Researchers are confirmed straight away.</span></div></div>
     <div class="alert alert-danger d-flex gap-2"><i class="bi bi-x-circle-fill fs-5"></i>
       <div><strong>Slot not available</strong><br><span class="small">Someone else already has that time. Choose another time.</span></div></div>
   </div>

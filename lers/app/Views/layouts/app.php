@@ -25,6 +25,7 @@ $menus = [
         ['/dashboard',          'bi-house',        'Dashboard'],
         ['/reservations/new',   'bi-calendar3',    'Book Equipment'],
         ['/reservations',       'bi-list-check',   'My Reservations'],
+        ['/qualifications',     'bi-patch-check',  'My Qualifications'],
         ['/calendar',           'bi-calendar-week', 'Availability'],
     ],
 ];

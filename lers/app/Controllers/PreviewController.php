@@ -14,11 +14,6 @@ use App\Models\Equipment;
  */
 final class PreviewController
 {
-    public function approvals(): void
-    {
-        $this->show(['ADMIN'], 'approvals', 'Approval Queue', 'Approve / reject (FR-28) is planned with the dashboards and check-in work (Chapter 07).');
-    }
-
     public function users(): void
     {
         $this->show(['ADMIN'], 'users', 'Users',
