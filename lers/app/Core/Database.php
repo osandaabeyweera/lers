@@ -16,7 +16,9 @@ final class Database
     public static function get(): PDO
     {
         if (self::$pdo === null) {
-            $dsn = 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4';
+            // The integration tests start the app with LERS_DB_NAME=lers_test, so they never touch the real `lers` data.
+            $name = getenv('LERS_DB_NAME') ?: DB_NAME;
+            $dsn  = 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . $name . ';charset=utf8mb4';
             self::$pdo = new PDO($dsn, DB_USER, DB_PASS, [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // errors throw exceptions we can log
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,       // rows come back as ['column' => value]

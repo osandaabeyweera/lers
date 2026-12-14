@@ -8,6 +8,7 @@ use App\Core\View;
 use App\Models\Reservation;
 use App\Services\BookingException;
 use App\Services\ReservationService;
+use App\Validation;
 
 /**
  * Hybrid approval (proposal 4.2, amended by CR-03): Student bookings for
@@ -54,10 +55,9 @@ final class ApprovalController
     public function reject(int $id): void
     {
         Auth::requireRole('ADMIN');
-        $reason = trim((string) ($_POST['rejection_reason'] ?? ''));
-
-        if (!mb_check_encoding($reason, 'UTF-8') || mb_strlen($reason) < 5 || mb_strlen($reason) > 255) {
-            flash('danger', 'Enter a message of 5–255 characters. The Student will see it.');   // UC-03 3a.3a
+        [$reason, $errors] = Validation::rejectionReason((string) ($_POST['rejection_reason'] ?? ''));
+        if ($errors !== []) {
+            flash('danger', $errors['rejection_reason']);   // UC-03 3a.3a
             redirect('/admin/approvals');
         }
 

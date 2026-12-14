@@ -9,6 +9,7 @@ use App\Models\Equipment;
 use App\Models\Reservation;
 use App\Services\BookingException;
 use App\Services\ReservationService;
+use App\Validation;
 
 /**
  * CRUD 2 – Reservations, for Lab Users (Researchers and Students).
@@ -152,55 +153,15 @@ final class ReservationController
         ]);
     }
 
-    /** ['08:00', '08:30', …, '18:00'] built from the lab hours in config.php (BR-01). */
+    /** ['08:00', '08:30', …, '18:00'] (BR-01). */
     public static function slotTimes(): array
     {
-        $times = [];
-        for ($t = strtotime(LAB_OPEN); $t <= strtotime(LAB_CLOSE); $t += SLOT_MINUTES * 60) {
-            $times[] = date('H:i', $t);
-        }
-        return $times;
+        return Validation::slotTimes();
     }
 
-    /** Server-side validation of the date and time rules (BR-01, BR-02). */
+    /** Server-side validation of the date and time rules (BR-01, BR-02); the rules are in App\Validation. */
     private function validate(bool $withEquipment): array
     {
-        $form = [
-            'equipment_id' => (int) ($_POST['equipment_id'] ?? 0),
-            'date'    => (string) ($_POST['date'] ?? ''),
-            'start'   => (string) ($_POST['start'] ?? ''),
-            'end'     => (string) ($_POST['end'] ?? ''),
-            'purpose' => trim((string) ($_POST['purpose'] ?? '')),
-        ];
-        $slots  = self::slotTimes();
-        $errors = [];
-
-        if ($withEquipment && $form['equipment_id'] <= 0) {
-            $errors['equipment_id'] = 'Choose the equipment you want to book.';
-        }
-        $d = \DateTime::createFromFormat('!Y-m-d', $form['date']);
-        if (!$d || $d->format('Y-m-d') !== $form['date']) {
-            $errors['date'] = 'Choose a valid date.';
-        }
-        if (!in_array($form['start'], array_slice($slots, 0, -1), true)) {
-            $errors['start'] = 'Choose a start time between ' . LAB_OPEN . ' and the last slot.';
-        }
-        if (!in_array($form['end'], array_slice($slots, 1), true)) {
-            $errors['end'] = 'Choose an end time up to ' . LAB_CLOSE . '.';
-        } elseif (!isset($errors['start']) && $form['end'] <= $form['start']) {
-            $errors['end'] = 'The end time must be after the start time.';
-        }
-        if (mb_strlen($form['purpose']) > 255) {
-            $errors['purpose'] = 'Keep the purpose under 255 characters.';
-        }
-
-        if ($errors === []) {
-            $form['start_at'] = $form['date'] . ' ' . $form['start'] . ':00';
-            $form['end_at']   = $form['date'] . ' ' . $form['end'] . ':00';
-            if (strtotime($form['start_at']) <= time()) {
-                $errors['date'] = 'The booking must start in the future.';
-            }
-        }
-        return [$form, $errors];
+        return Validation::booking($_POST, $withEquipment, time());
     }
 }

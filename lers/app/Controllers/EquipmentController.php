@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\View;
 use App\Models\Equipment;
+use App\Validation;
 use PDOException;
 
 /**
@@ -127,38 +128,13 @@ final class EquipmentController
         ]);
     }
 
-    /** Server-side validation. Returns [cleaned data, errors]. */
+    /** Server-side validation. Returns [cleaned data, errors]. The format rules are in App\Validation. */
     private function validate(?int $id): array
     {
-        $data = [
-            'asset_tag'         => strtoupper(trim((string) ($_POST['asset_tag'] ?? ''))),
-            'name'              => trim((string) ($_POST['name'] ?? '')),
-            'category'          => (string) ($_POST['category'] ?? ''),
-            'location'          => trim((string) ($_POST['location'] ?? '')),
-            'description'       => trim((string) ($_POST['description'] ?? '')),
-            'requires_approval' => isset($_POST['requires_approval']) ? 1 : 0,   // unticked checkboxes aren't sent
-        ];
-
-        $errors = [];
-        if (!preg_match('/^[A-Z]{2,4}-\d{2,3}$/', $data['asset_tag'])) {
-            $errors['asset_tag'] = 'Use 2–4 capital letters, a dash and 2–3 digits, e.g. SP-01.';
-        } elseif (Equipment::tagExists($data['asset_tag'], $id)) {
+        [$data, $errors] = Validation::equipment($_POST, EQUIPMENT_CATEGORIES);
+        if (!isset($errors['asset_tag']) && Equipment::tagExists($data['asset_tag'], $id)) {
             $errors['asset_tag'] = 'This asset tag is already used.';
         }
-        if ($data['name'] === '' || mb_strlen($data['name']) > 100) {
-            $errors['name'] = 'Enter a name (up to 100 characters).';
-        }
-        if (!in_array($data['category'], EQUIPMENT_CATEGORIES, true)) {
-            $errors['category'] = 'Choose a category.';
-        }
-        if ($data['location'] === '' || mb_strlen($data['location']) > 100) {
-            $errors['location'] = 'Enter a location (up to 100 characters).';
-        }
-        if (mb_strlen($data['description']) > 1000) {
-            $errors['description'] = 'Keep the description under 1000 characters.';
-        }
-        $data['description'] = $data['description'] === '' ? null : $data['description'];
-
         return [$data, $errors];
     }
 }
