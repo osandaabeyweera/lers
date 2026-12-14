@@ -1,3 +1,5 @@
 config/config.local.php
 logs/*.log
 .vscode/
+tools/
+.phpunit.cache/

@@ -1,0 +1,588 @@
+{
+    "run": "2026-12-14T22:30:37+05:30",
+    "php": "8.5.12",
+    "phpunit": "12.5.48",
+    "cases": {
+        "IT-01": {
+            "title": "Sign in with correct details",
+            "input": "student@lers.test, correct password",
+            "expected": "Sent to /dashboard; Welcome back, Demo Student.",
+            "actual": "Sent to /dashboard; Welcome back, Demo Student.",
+            "pass": true
+        },
+        "IT-02": {
+            "title": "Sign in with a wrong password",
+            "input": "student@lers.test, password \"wrong-pass1\"",
+            "expected": "Invalid email or password.; failed_logins 1",
+            "actual": "Invalid email or password.; failed_logins 1",
+            "pass": true
+        },
+        "IT-03": {
+            "title": "Sign in with an email that has no account",
+            "input": "nobody@lers.test, any password",
+            "expected": "Invalid email or password.",
+            "actual": "Invalid email or password.",
+            "pass": true
+        },
+        "IT-04": {
+            "title": "Five wrong passwords lock the account",
+            "input": "5 wrong passwords, then the correct one",
+            "expected": "This account is locked for 15 minutes after too many failed attempts.; locked_until set",
+            "actual": "This account is locked for 15 minutes after too many failed attempts.; locked_until set",
+            "pass": true
+        },
+        "IT-05": {
+            "title": "Sign in to a deactivated account",
+            "input": "student@lers.test (deactivated), correct password",
+            "expected": "This account has been deactivated. Please contact the Lab Administrator.",
+            "actual": "This account has been deactivated. Please contact the Lab Administrator.",
+            "pass": true
+        },
+        "IT-06": {
+            "title": "A signed-out visitor is sent to the sign-in page",
+            "input": "signed out, opens /reservations",
+            "expected": "Sent to /login; Please sign in to continue.",
+            "actual": "Sent to /login; Please sign in to continue.",
+            "pass": true
+        },
+        "IT-07": {
+            "title": "A temporary password must be changed first",
+            "input": "student with a temporary password signs in, opens /reservations",
+            "expected": "Sent to /password",
+            "actual": "Sent to /password",
+            "pass": true
+        },
+        "IT-08": {
+            "title": "Changing the temporary password",
+            "input": "current \"Lers@2026\", new \"labbench26\", confirmed",
+            "expected": "Sent to /dashboard; must_reset_password 0; new password signs in",
+            "actual": "Sent to /dashboard; must_reset_password 0; new password signs in",
+            "pass": true
+        },
+        "IT-09": {
+            "title": "A Student creates their own account",
+            "input": "name \"Nimal Perera\", email \"Nimal@LERS.test\", role STUDENT, password \"labbench26\"",
+            "expected": "Sent to /login; Account created. You can sign in now.; saved as nimal@lers.test, STUDENT, must_reset_password 0",
+            "actual": "Sent to /login; Account created. You can sign in now.; saved as nimal@lers.test, STUDENT, must_reset_password 0",
+            "pass": true
+        },
+        "IT-10": {
+            "title": "Sign-up as Administrator through an edited form",
+            "input": "role \"ADMIN\" (option added in the browser)",
+            "expected": "Choose Researcher or Student.; 6 accounts",
+            "actual": "Choose Researcher or Student.; 6 accounts",
+            "pass": true
+        },
+        "IT-11": {
+            "title": "Sign-up with an email that is taken, in capitals",
+            "input": "email \"STUDENT@LERS.TEST\" (student@lers.test exists)",
+            "expected": "An account with this email already exists.; 6 accounts",
+            "actual": "An account with this email already exists.; 6 accounts",
+            "pass": true
+        },
+        "IT-12": {
+            "title": "A Student cannot open the equipment admin page",
+            "input": "student signs in, opens /admin/equipment",
+            "expected": "HTTP 403",
+            "actual": "HTTP 403",
+            "pass": true
+        },
+        "IT-13": {
+            "title": "Researcher books a free slot",
+            "input": "researcher books SP-01, tomorrow 10:00–11:00",
+            "expected": "Booking confirmed.; saved as CONFIRMED",
+            "actual": "Booking confirmed.; saved as CONFIRMED",
+            "pass": true
+        },
+        "IT-14": {
+            "title": "Student books equipment that needs approval",
+            "input": "student books FM-01, tomorrow 14:00–15:00",
+            "expected": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; saved as PENDING_APPROVAL",
+            "actual": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; saved as PENDING_APPROVAL",
+            "pass": true
+        },
+        "IT-15": {
+            "title": "Booking a time that overlaps a confirmed booking",
+            "input": "researcher has SP-01 10:00–11:00; student books 10:30–11:30",
+            "expected": "This time overlaps another booking for this equipment. Please choose a different time.; 0 bookings saved for the student",
+            "actual": "This time overlaps another booking for this equipment. Please choose a different time.; 0 bookings saved for the student",
+            "pass": true
+        },
+        "IT-16": {
+            "title": "Booking that starts exactly when another ends",
+            "input": "researcher has SP-01 10:00–11:00; student books 11:00–12:00",
+            "expected": "Booking confirmed.; 1 booking saved for the student",
+            "actual": "Booking confirmed.; 1 booking saved for the student",
+            "pass": true
+        },
+        "IT-17": {
+            "title": "Student books equipment they are not qualified for",
+            "input": "student (no CF-01 qualification) books CF-01",
+            "expected": "You are not qualified to use this equipment. A Technician grants qualifications after training.; 0 bookings saved",
+            "actual": "You are not qualified to use this equipment. A Technician grants qualifications after training.; 0 bookings saved",
+            "pass": true
+        },
+        "IT-18": {
+            "title": "Booking equipment that is under maintenance",
+            "input": "researcher books OS-01 (Maintenance)",
+            "expected": "This equipment is not available for booking (maintenance).; 0 bookings saved",
+            "actual": "This equipment is not available for booking (maintenance).; 0 bookings saved",
+            "pass": true
+        },
+        "IT-19": {
+            "title": "Researcher books over a Student's pending request",
+            "input": "student's FM-01 request is pending (in 2 days, 10:00–11:00); researcher books the same time",
+            "expected": "Booking confirmed.; student request still PENDING_APPROVAL",
+            "actual": "Booking confirmed.; student request still PENDING_APPROVAL",
+            "pass": true
+        },
+        "IT-20": {
+            "title": "Booking form sent with a forged CSRF token",
+            "input": "valid booking with _csrf \"forged-token\"",
+            "expected": "Your form expired. Please try again.; 0 bookings saved",
+            "actual": "Your form expired. Please try again.; 0 bookings saved",
+            "pass": true
+        },
+        "IT-21": {
+            "title": "Student cancels their own booking",
+            "input": "student cancels reservation 1 (their own, pending)",
+            "expected": "Reservation cancelled. The slot is free for others again.; status CANCELLED",
+            "actual": "Reservation cancelled. The slot is free for others again.; status CANCELLED",
+            "pass": true
+        },
+        "IT-22": {
+            "title": "Student tries to cancel someone else's booking",
+            "input": "student cancels reservation 3 (the researcher's)",
+            "expected": "Reservation not found.; status stays CONFIRMED",
+            "actual": "Reservation not found.; status stays CONFIRMED",
+            "pass": true
+        },
+        "IT-23": {
+            "title": "Admin approves a pending request",
+            "input": "admin approves reservation 1",
+            "expected": "Booking approved. The user now sees it as confirmed.; status CONFIRMED; decided_by 1",
+            "actual": "Booking approved. The user now sees it as confirmed.; status CONFIRMED; decided_by 1",
+            "pass": true
+        },
+        "IT-24": {
+            "title": "Admin approves a request that a confirmed booking overlaps",
+            "input": "admin approves reservation 2 (09:00–11:00); reservation 3 (10:00–11:00) is confirmed",
+            "expected": "A confirmed booking now overlaps this time, so it can't be approved. Reject it and ask the Student to request a different time.; status stays PENDING_APPROVAL",
+            "actual": "A confirmed booking now overlaps this time, so it can't be approved. Reject it and ask the Student to request a different time.; status stays PENDING_APPROVAL",
+            "pass": true
+        },
+        "IT-25": {
+            "title": "Admin rejects a request with a 4-character reason",
+            "input": "admin rejects reservation 1, reason \"busy\"",
+            "expected": "Enter a message of 5–255 characters. The Student will see it.; status stays PENDING_APPROVAL",
+            "actual": "Enter a message of 5–255 characters. The Student will see it.; status stays PENDING_APPROVAL",
+            "pass": true
+        },
+        "IT-26": {
+            "title": "Admin rejects a request with a reason",
+            "input": "admin rejects reservation 1, reason \"The microscope is booked for a class. Please request 14:00–15:00 instead.\"",
+            "expected": "Booking rejected. The slot is free again and the Student sees your message.; status REJECTED; reason saved",
+            "actual": "Booking rejected. The slot is free again and the Student sees your message.; status REJECTED; reason saved",
+            "pass": true
+        },
+        "IT-27": {
+            "title": "A Student cannot use the approve action",
+            "input": "student posts \"approve\" for their own reservation 1",
+            "expected": "HTTP 403; status stays PENDING_APPROVAL",
+            "actual": "HTTP 403; status stays PENDING_APPROVAL",
+            "pass": true
+        },
+        "IT-28": {
+            "title": "Admin adds equipment, with the tag in lower case",
+            "input": "tag \" sp-02 \", name \"Benchtop pH Meter\", category Analytical",
+            "expected": "Equipment SP-02 was added.; saved as SP-02, AVAILABLE",
+            "actual": "Equipment SP-02 was added.; saved as SP-02, AVAILABLE",
+            "pass": true
+        },
+        "IT-29": {
+            "title": "Admin adds equipment with a tag that is taken",
+            "input": "tag \"sp-01\" (SP-01 is the UV-Vis Spectrophotometer)",
+            "expected": "This asset tag is already used.; 5 items",
+            "actual": "This asset tag is already used.; 5 items",
+            "pass": true
+        },
+        "IT-30": {
+            "title": "Admin retires equipment that has future bookings",
+            "input": "admin retires FM-01 (2 pending requests, 1 confirmed booking)",
+            "expected": "Equipment FM-01 was retired. 3 future reservation(s) were cancelled.; FM-01 RETIRED; 3 reservations CANCELLED",
+            "actual": "Equipment FM-01 was retired. 3 future reservation(s) were cancelled.; FM-01 RETIRED; 3 reservations CANCELLED",
+            "pass": true
+        },
+        "UT-01": {
+            "title": "Valid Student sign-up",
+            "input": "name \"Nimal Perera\", email \"nimal@lers.test\", role STUDENT, password \"labbench26\" (10 characters), confirmed",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-02": {
+            "title": "Full name of 1 character",
+            "input": "full name \"N\"",
+            "expected": "full_name: Enter your full name (2–100 characters).",
+            "actual": "full_name: Enter your full name (2–100 characters).",
+            "pass": true
+        },
+        "UT-03": {
+            "title": "Full name of exactly 100 characters",
+            "input": "full name \"n\" × 100",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-04": {
+            "title": "Full name of 101 characters",
+            "input": "full name \"n\" × 101",
+            "expected": "full_name: Enter your full name (2–100 characters).",
+            "actual": "full_name: Enter your full name (2–100 characters).",
+            "pass": true
+        },
+        "UT-05": {
+            "title": "Email without an @ sign",
+            "input": "email \"nimal.lers.test\"",
+            "expected": "email: Enter a valid email address.",
+            "actual": "email: Enter a valid email address.",
+            "pass": true
+        },
+        "UT-06": {
+            "title": "Role ADMIN sent from an edited form",
+            "input": "role \"ADMIN\"",
+            "expected": "role: Choose Researcher or Student.",
+            "actual": "role: Choose Researcher or Student.",
+            "pass": true
+        },
+        "UT-07": {
+            "title": "Password of 7 characters",
+            "input": "password \"abcd123\"",
+            "expected": "password: Use at least 8 characters, with letters and numbers.",
+            "actual": "password: Use at least 8 characters, with letters and numbers.",
+            "pass": true
+        },
+        "UT-08": {
+            "title": "Password of exactly 8 characters",
+            "input": "password \"abcd1234\"",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-09": {
+            "title": "Password with letters only",
+            "input": "password \"labbench\"",
+            "expected": "password: Use at least 8 characters, with letters and numbers.",
+            "actual": "password: Use at least 8 characters, with letters and numbers.",
+            "pass": true
+        },
+        "UT-10": {
+            "title": "Password of 73 characters",
+            "input": "password \"a\" × 72 + \"1\"",
+            "expected": "password: Use at least 8 characters, with letters and numbers.",
+            "actual": "password: Use at least 8 characters, with letters and numbers.",
+            "pass": true
+        },
+        "UT-11": {
+            "title": "Confirmation does not match",
+            "input": "password \"labbench26\", confirm \"labbench27\"",
+            "expected": "password_confirm: The two passwords do not match.",
+            "actual": "password_confirm: The two passwords do not match.",
+            "pass": true
+        },
+        "UT-12": {
+            "title": "Email is trimmed and lower-cased",
+            "input": "email \"  Nimal@LERS.test \"",
+            "expected": "nimal@lers.test",
+            "actual": "nimal@lers.test",
+            "pass": true
+        },
+        "UT-13": {
+            "title": "Valid new password, confirmed",
+            "input": "current \"Lers@2026\", new \"labbench26\", confirm \"labbench26\"",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-14": {
+            "title": "New password same as current",
+            "input": "current \"labbench26\", new \"labbench26\", confirm \"labbench26\"",
+            "expected": "new_password: The new password must be different from the current one.",
+            "actual": "new_password: The new password must be different from the current one.",
+            "pass": true
+        },
+        "UT-15": {
+            "title": "New password with digits only",
+            "input": "current \"Lers@2026\", new \"12345678\", confirm \"12345678\"",
+            "expected": "new_password: Use 8–72 characters, with letters and numbers.",
+            "actual": "new_password: Use 8–72 characters, with letters and numbers.",
+            "pass": true
+        },
+        "UT-16": {
+            "title": "Confirmation does not match",
+            "input": "current \"Lers@2026\", new \"labbench26\", confirm \"labbench62\"",
+            "expected": "confirm_password: The two new passwords do not match.",
+            "actual": "confirm_password: The two new passwords do not match.",
+            "pass": true
+        },
+        "UT-17": {
+            "title": "Valid equipment record",
+            "input": "tag \"SP-02\", name \"Benchtop pH Meter\", category \"Analytical\", location \"Lab B – Room 204\"",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-18": {
+            "title": "Asset tag without a dash",
+            "input": "tag \"SP02\"",
+            "expected": "asset_tag: Use 2–4 capital letters, a dash and 2–3 digits, e.g. SP-01.",
+            "actual": "asset_tag: Use 2–4 capital letters, a dash and 2–3 digits, e.g. SP-01.",
+            "pass": true
+        },
+        "UT-19": {
+            "title": "Asset tag with 5 letters",
+            "input": "tag \"SPECT-01\"",
+            "expected": "asset_tag: Use 2–4 capital letters, a dash and 2–3 digits, e.g. SP-01.",
+            "actual": "asset_tag: Use 2–4 capital letters, a dash and 2–3 digits, e.g. SP-01.",
+            "pass": true
+        },
+        "UT-20": {
+            "title": "Asset tag with 4 digits",
+            "input": "tag \"SP-0001\"",
+            "expected": "asset_tag: Use 2–4 capital letters, a dash and 2–3 digits, e.g. SP-01.",
+            "actual": "asset_tag: Use 2–4 capital letters, a dash and 2–3 digits, e.g. SP-01.",
+            "pass": true
+        },
+        "UT-21": {
+            "title": "Name left empty",
+            "input": "name \"   \" (spaces only)",
+            "expected": "name: Enter a name (up to 100 characters).",
+            "actual": "name: Enter a name (up to 100 characters).",
+            "pass": true
+        },
+        "UT-22": {
+            "title": "Name of 101 characters",
+            "input": "name \"n\" × 101",
+            "expected": "name: Enter a name (up to 100 characters).",
+            "actual": "name: Enter a name (up to 100 characters).",
+            "pass": true
+        },
+        "UT-23": {
+            "title": "Category not in the list",
+            "input": "category \"Chemistry\"",
+            "expected": "category: Choose a category.",
+            "actual": "category: Choose a category.",
+            "pass": true
+        },
+        "UT-24": {
+            "title": "Location left empty",
+            "input": "location \"\"",
+            "expected": "location: Enter a location (up to 100 characters).",
+            "actual": "location: Enter a location (up to 100 characters).",
+            "pass": true
+        },
+        "UT-25": {
+            "title": "Description of exactly 1000 characters",
+            "input": "description \"d\" × 1000",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-26": {
+            "title": "Description of 1001 characters",
+            "input": "description \"d\" × 1001",
+            "expected": "description: Keep the description to 1000 characters or fewer.",
+            "actual": "description: Keep the description to 1000 characters or fewer.",
+            "pass": true
+        },
+        "UT-27": {
+            "title": "Asset tag is trimmed and upper-cased",
+            "input": "tag \" sp-02 \"",
+            "expected": "SP-02; No errors",
+            "actual": "SP-02; No errors",
+            "pass": true
+        },
+        "UT-28": {
+            "title": "Unticked \"needs approval\" box",
+            "input": "requires_approval not sent",
+            "expected": "0",
+            "actual": "0",
+            "pass": true
+        },
+        "UT-29": {
+            "title": "Valid booking for tomorrow",
+            "input": "SP-01, 2026-12-15, 09:00–10:00",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-30": {
+            "title": "No equipment chosen",
+            "input": "equipment not chosen",
+            "expected": "equipment_id: Choose the equipment you want to book.",
+            "actual": "equipment_id: Choose the equipment you want to book.",
+            "pass": true
+        },
+        "UT-31": {
+            "title": "Date that does not exist (30 Feb)",
+            "input": "date \"2027-02-30\"",
+            "expected": "date: Choose a valid date.",
+            "actual": "date: Choose a valid date.",
+            "pass": true
+        },
+        "UT-32": {
+            "title": "Date in a different format",
+            "input": "date \"15/12/2026\"",
+            "expected": "date: Choose a valid date.",
+            "actual": "date: Choose a valid date.",
+            "pass": true
+        },
+        "UT-33": {
+            "title": "Start before the lab opens",
+            "input": "start \"07:30\"",
+            "expected": "start: Choose a start time between 08:00 and the last slot.",
+            "actual": "start: Choose a start time between 08:00 and the last slot.",
+            "pass": true
+        },
+        "UT-34": {
+            "title": "Start at closing time",
+            "input": "start \"18:00\", end \"18:00\"",
+            "expected": "start: Choose a start time between 08:00 and the last slot.",
+            "actual": "start: Choose a start time between 08:00 and the last slot.",
+            "pass": true
+        },
+        "UT-35": {
+            "title": "Start not on a 30-minute slot",
+            "input": "start \"09:15\"",
+            "expected": "start: Choose a start time between 08:00 and the last slot.",
+            "actual": "start: Choose a start time between 08:00 and the last slot.",
+            "pass": true
+        },
+        "UT-36": {
+            "title": "End after the lab closes",
+            "input": "end \"18:30\"",
+            "expected": "end: Choose an end time up to 18:00.",
+            "actual": "end: Choose an end time up to 18:00.",
+            "pass": true
+        },
+        "UT-37": {
+            "title": "End time equal to start time",
+            "input": "09:00–09:00",
+            "expected": "end: The end time must be after the start time.",
+            "actual": "end: The end time must be after the start time.",
+            "pass": true
+        },
+        "UT-38": {
+            "title": "End time before start time",
+            "input": "11:00–10:00",
+            "expected": "end: The end time must be after the start time.",
+            "actual": "end: The end time must be after the start time.",
+            "pass": true
+        },
+        "UT-39": {
+            "title": "Whole lab day 08:00–18:00",
+            "input": "08:00–18:00",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-40": {
+            "title": "Start time in the past",
+            "input": "2026-12-14 11:30–12:30 (now 12:00)",
+            "expected": "date: The booking must start in the future.",
+            "actual": "date: The booking must start in the future.",
+            "pass": true
+        },
+        "UT-41": {
+            "title": "Start time exactly now",
+            "input": "2026-12-14 12:00–13:00 (now 12:00)",
+            "expected": "date: The booking must start in the future.",
+            "actual": "date: The booking must start in the future.",
+            "pass": true
+        },
+        "UT-42": {
+            "title": "Start 30 minutes from now",
+            "input": "2026-12-14 12:30–13:00 (now 12:00)",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-43": {
+            "title": "Purpose of exactly 255 characters",
+            "input": "purpose \"p\" × 255",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-44": {
+            "title": "Purpose of 256 characters",
+            "input": "purpose \"p\" × 256",
+            "expected": "purpose: Keep the purpose to 255 characters or fewer.",
+            "actual": "purpose: Keep the purpose to 255 characters or fewer.",
+            "pass": true
+        },
+        "UT-45": {
+            "title": "Purpose of 255 accented characters (510 bytes)",
+            "input": "purpose \"é\" × 255",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-46": {
+            "title": "Valid booking gives the times to save",
+            "input": "2026-12-15, 09:00–10:00",
+            "expected": "2026-12-15 09:00:00; 2026-12-15 10:00:00",
+            "actual": "2026-12-15 09:00:00; 2026-12-15 10:00:00",
+            "pass": true
+        },
+        "UT-47": {
+            "title": "Time slots from the lab hours",
+            "input": "LAB_OPEN 08:00, LAB_CLOSE 18:00, SLOT_MINUTES 30",
+            "expected": "21 slots, 08:00 to 18:00",
+            "actual": "21 slots, 08:00 to 18:00",
+            "pass": true
+        },
+        "UT-48": {
+            "title": "Reason left empty",
+            "input": "reason \"\"",
+            "expected": "rejection_reason: Enter a message of 5–255 characters. The Student will see it.",
+            "actual": "rejection_reason: Enter a message of 5–255 characters. The Student will see it.",
+            "pass": true
+        },
+        "UT-49": {
+            "title": "Reason of spaces only",
+            "input": "reason of 7 spaces",
+            "expected": "rejection_reason: Enter a message of 5–255 characters. The Student will see it.",
+            "actual": "rejection_reason: Enter a message of 5–255 characters. The Student will see it.",
+            "pass": true
+        },
+        "UT-50": {
+            "title": "Reason of 4 characters",
+            "input": "reason \"busy\"",
+            "expected": "rejection_reason: Enter a message of 5–255 characters. The Student will see it.",
+            "actual": "rejection_reason: Enter a message of 5–255 characters. The Student will see it.",
+            "pass": true
+        },
+        "UT-51": {
+            "title": "Reason of exactly 5 characters",
+            "input": "reason \"Full.\"",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-52": {
+            "title": "Reason of exactly 255 characters",
+            "input": "reason \"r\" × 255",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-53": {
+            "title": "Reason of 256 characters",
+            "input": "reason \"r\" × 256",
+            "expected": "rejection_reason: Enter a message of 5–255 characters. The Student will see it.",
+            "actual": "rejection_reason: Enter a message of 5–255 characters. The Student will see it.",
+            "pass": true
+        }
+    }
+}

@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\View;
 use App\Models\User;
+use App\Validation;
 use PDOException;
 
 /**
@@ -73,35 +74,12 @@ final class AuthController
 
     public function signup(): void
     {
-        $old = [
-            'full_name' => trim((string) ($_POST['full_name'] ?? '')),
-            'email'     => strtolower(trim((string) ($_POST['email'] ?? ''))),
-            'role'      => (string) ($_POST['role'] ?? ''),
-        ];
+        // ---- server-side validation (never trust the browser alone); format rules in App\Validation ----
+        [$old, $errors] = Validation::signup($_POST);
         $password = (string) ($_POST['password'] ?? '');
-        $confirm  = (string) ($_POST['password_confirm'] ?? '');
-
-        // ---- server-side validation (never trust the browser alone) ----
-        $errors = [];
-        if (mb_strlen($old['full_name']) < 2 || mb_strlen($old['full_name']) > 100) {
-            $errors['full_name'] = 'Enter your full name (2–100 characters).';
-        }
-        if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL) || strlen($old['email']) > 150) {
-            $errors['email'] = 'Enter a valid email address.';
-        } elseif (User::emailExists($old['email'])) {
+        if (!isset($errors['email']) && User::emailExists($old['email'])) {
             $errors['email'] = 'An account with this email already exists.';
         }
-        // Only Lab Users may self-register; Admin/Technician accounts are created by the Administrator.
-        if (!in_array($old['role'], Auth::LAB_USER_ROLES, true)) {
-            $errors['role'] = 'Choose Researcher or Student.';
-        }
-        if (strlen($password) < 8 || strlen($password) > 72 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
-            $errors['password'] = 'Use at least 8 characters, with letters and numbers.';
-        }
-        if ($password !== $confirm) {
-            $errors['password_confirm'] = 'The two passwords do not match.';
-        }
-
         if ($errors === []) {
             try {
                 User::create($old['full_name'], $old['email'], $password, $old['role']);
