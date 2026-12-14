@@ -142,7 +142,7 @@ body.push(H1("Chapter 06 – Learning Something New Mid-Way"));
 body.push(H2("6.1 Introduction"));
 body.push(P(`Half-way through the project I learnt two skills I had not used before: **automated testing with PHPUnit**, and a **step-by-step method for debugging**. LERS now has ${unitIds.length + intIds.length} automated test cases, ${unitIds.length} unit tests and ${intIds.length} integration tests, and all ${passed(unitIds) + passed(intIds)} pass in one command.`));
 body.push(P("Until now I checked a change by clicking through the forms in the browser. Chapter 04 had a smoke test for the schema (`check-db.php`) and Chapter 05 a one-off test of the booking lock with two connections, but nothing checked the whole application. Clicking works for one change at a time. It cannot tell me whether a new change has broken an older feature, and it leaves no record that an examiner can check. Chapter 05 made this clear: the booking rules now depend on the role, the equipment, its status, the user’s qualifications and every other booking, and I could no longer test all the combinations by hand after each edit."));
-body.push(P("The work plan in my proposal gave this week to qualification gating. The gating rule itself (BR-02: a user may only book equipment they are qualified for) has been enforced on the server since Chapter 05. This chapter adds the tests that prove it (IT-17), and the CR-02 access-request workflow moves to a later chapter. This chapter covers how I set up the tests, the test cases with their expected and actual results, and the bugs I found and fixed with the debugging method. It ends with the Git steps for adding the tests and what I would do differently."));
+body.push(P("The work plan in my proposal gave this week to qualification gating. The gating rule itself (BR-02: a user may only book equipment they are qualified for) has been enforced on the server since Chapter 05. This chapter adds the tests that prove it (IT-17), and the CR-02 access-request workflow moves to a later chapter. This chapter covers how I set up the tests, the test cases with their expected and actual results, and the bugs I found and fixed with the debugging method. It ends with how the work was committed and what I would do differently."));
 
 // ---------- 6.2 ----------
 body.push(H2("6.2 Choosing and setting up PHPUnit"));
@@ -300,27 +300,33 @@ body.push(bullet("**Verify:** with the rule still broken, IT-16 now reports the 
 
 // ---------- 6.8 ----------
 body.push(H2("6.8 Git workflow for the tests"));
-body.push(P("Until now I committed straight to `master` (Chapter 05, Section 5.5.2). The test work is bigger than one step and touches the application, so it goes through a branch and a pull request, as I planned in Chapter 05 for a risky change. These are the steps, from the repository folder:"));
-body.push(step("Create a branch for the work: `git switch -c feature/automated-tests`", "steps4"));
-body.push(step("Stage the files by name, never with `git add .`, and check with `git status` that `tools/phpunit.phar` and `config.local.php` are not included: `git add lers/app lers/tests lers/phpunit.xml lers/.gitignore portfolio/chapter06`", "steps4"));
-body.push(step("Commit with a short summary, under 72 characters, so GitHub shows it in full: `git commit -m \"Add PHPUnit unit and integration tests (Chapter 06)\"`", "steps4"));
-body.push(step("Push the branch: `git push -u origin feature/automated-tests`", "steps4"));
-body.push(step("Open a pull request into `master` on GitHub with a description of the change and how it was tested (below). Check that the changed files are only the ones listed in step 2, then merge it.", "steps4"));
-body.push(step("Update the local copy and delete the finished branch: `git switch master`, `git pull`, `git branch -d feature/automated-tests`", "steps4"));
-body.push(...listing("Pull request description", [
-  "## What",
-  "- Move the form rules into app/Validation.php (pure functions) and call them",
-  "  from the controllers.",
-  "- Add PHPUnit tests: 53 unit tests (tests/Unit) and 30 integration tests",
-  "  (tests/Integration) that use the real app on a separate lers_test database.",
-  "- Fix the purpose/description length messages (\"to 255 characters or fewer\").",
+body.push(P("I recorded this work the same way as in Chapter 05 (Section 5.5.2): one commit on `master`, made only once the full suite passed. I work alone and the tests now show that the code works, so a separate branch would have added steps without adding a check. These were the steps, from the repository folder:"));
+body.push(step("Ran the full suite one last time: `OK (83 tests, 83 assertions)`. Only then is the work ready to commit.", "steps4"));
+body.push(step("Checked the working tree with `git status`. It also listed `lers/.phpunit.cache/`, a folder PHPUnit creates to remember earlier runs. It belongs to my machine, not the project, so I added `.phpunit.cache/` to `lers/.gitignore` next to the `tools/` rule that keeps `phpunit.phar` out.", "steps4"));
+body.push(step("Staged the files by name, never with `git add .`, so the unrelated assignment folder in the same directory stayed out: `git add lers/.gitignore lers/app lers/phpunit.xml lers/tests portfolio/chapter06`. A second `git status` confirmed that only these were staged and that `config.local.php` was not among them.", "steps4"));
+body.push(step("Committed with a summary under 72 characters, so GitHub shows it in full, and a body that lists what changed and why, so the history explains itself without this chapter.", "steps4"));
+body.push(step("Checked what the commit contains with `git show --stat`, The last step is `git push`, which sends the commit to GitHub as in Chapter 05.", "steps4"));
+body.push(...listing("The commit for this chapter", [
+  "> git log --format=\"%h %ad %s\" --date=short -4",
+  "ac8c698 2026-12-14 Add PHPUnit tests and portfolio Chapter 06",
+  "25afb8a 2026-12-14 Fill in GitHub details and screenshots in Chapter 05",
+  "69bd99f 2026-12-14 Add portfolio Chapter 05 (first feature implementation and Git workflow)",
+  "a2d6fd0 2026-12-07 Remove the commits table from Chapter 04",
   "",
-  "## How to test",
-  "Run tests/setup-test-db.sql once as root, then: php tools/phpunit.phar --testdox",
-  "Result: OK (83 tests, 83 assertions).",
-], "Written so a reviewer knows what changed and how to check it."));
-body.push(...placeholder("The pull request’s changed files", "Only the application, test and Chapter 06 files; no phpunit.phar and no config.local.php.", "pull request – Files changed tab on GitHub"));
-body.push(...placeholder("The merged pull request", "The pull request with its description, merged into master.", "merged pull request on GitHub"));
+  "> git show --stat --format= ac8c698",
+  " ...",
+  " 31 files changed, 2379 insertions(+), 111 deletions(-)",
+  "",
+  "Commit message body:",
+  "- Move the form rules into app/Validation.php (pure functions) and call",
+  "  them from the controllers, so they can be unit-tested.",
+  "- Add 53 unit tests and 30 integration tests; the integration tests run",
+  "  the app on PHP's built-in server against a separate lers_test database",
+  "  (Database.php reads LERS_DB_NAME; setup in tests/setup-test-db.sql).",
+  "- Fix the purpose/description length messages (\"... or fewer\").",
+  "- Add Chapter 06 (Learning Something New Mid-Way: testing and debugging).",
+], "One commit holds the refactoring, the tests, the message fix and this chapter. The 111 deleted lines are the validation code that moved out of the controllers."));
+body.push(P("The tests also change what a commit means. Before, a commit on `master` meant “this worked when I clicked through it”. Now the rule is that the suite must pass before every commit, and `tests/results/test-cases.md` is committed with the code, so the history records which tests passed at each step. If I later work with others, or add GitHub Actions (Section 6.9), the next step is a branch and a pull request for each change, so the tests run before anything reaches `master`."));
 
 // ---------- 6.9 ----------
 body.push(H2("6.9 Reflection"));
