@@ -1,8 +1,8 @@
 // Builds Chapter 05 (Hitting a Wall – First Feature Implementation and Git Workflow) as .docx.
 //   node build-doc.js
 // Same styles as Chapter 04, plus PNG figures (as in Chapter 02).
-// GitHub details: set GH_USER / REPO_URL below. While they are empty, highlighted placeholders are printed.
-// GitHub screenshots are added automatically when screenshots/gh-*.png exist.
+// GitHub details: GH_USER / REPO_URL below (env vars override). If emptied, highlighted placeholders are printed.
+// GitHub screenshots are added automatically when screenshots/07-09 gh PNGs exist.
 const fs = require("fs");
 const path = require("path");
 const {
@@ -18,8 +18,8 @@ const GREY = "D9D9D9";
 const LIGHT = "F2F2F2";
 const TITLE = "Hitting a Wall – First Feature Implementation and Git Workflow";
 
-const GH_USER = process.env.GH_USER || "";
-const REPO_URL = process.env.REPO_URL || "";
+const GH_USER = process.env.GH_USER || "osandaabeyweera";
+const REPO_URL = process.env.REPO_URL || "https://github.com/osandaabeyweera/lers";
 const ghUser = GH_USER || "[GitHub username]";
 const repoUrl = REPO_URL || "[repository link]";
 
@@ -310,15 +310,17 @@ body.push(table(
     ["GitHub account", ghUser],
     ["Repository", repoUrl],
     ["Default branch", "`master`"],
+    ["Commit author name", "`osanda-abz` (the name set in `git config user.name`, shown on each commit)"],
+    ["Visibility", "Public, so the examiner can open the link without an account"],
     ["Contents", "`lers/` (application, database scripts) and `portfolio/` (proposal and Chapters 01–05)"],
   ],
   [25, 75],
 ));
 body.push(afterTable());
 const ghShots = [
-  ["screenshots/gh-repo.png", "The LERS repository on GitHub", "The repository home page with the `lers/` and `portfolio/` folders and the latest commit."],
-  ["screenshots/gh-commits.png", "Commit history on GitHub", "The same commits as Figure 5.9, now stored on GitHub as well."],
-  ["screenshots/gh-commit-detail.png", "One commit opened on GitHub", "GitHub shows exactly which lines a commit added and removed."],
+  ["screenshots/07-gh-repo.png", "The LERS repository on GitHub", "The repository home page with the `lers/` and `portfolio/` folders and the latest commit."],
+  ["screenshots/08-gh-commits.png", "Commit history on GitHub", "The twelve commits from Figure 5.9 plus the Chapter 05 commit, now stored on GitHub as well (13 in total)."],
+  ["screenshots/09-gh-commit-detail.png", "One commit opened on GitHub", "The Chapter 05 commit (`69bd99f`): its message, its parent commit (`a2d6fd0`) and the 10 files it added."],
 ];
 // A missing screenshot becomes a highlighted placeholder box with its caption, ready to paste into in Word.
 const placeholder = (title, desc, what) => {
@@ -334,9 +336,9 @@ const placeholder = (title, desc, what) => {
   ];
 };
 const ghWhat = {
-  "screenshots/gh-repo.png": "repository home page on GitHub",
-  "screenshots/gh-commits.png": "Commits page on GitHub",
-  "screenshots/gh-commit-detail.png": "one commit opened on GitHub, showing its changes",
+  "screenshots/07-gh-repo.png": "repository home page on GitHub",
+  "screenshots/08-gh-commits.png": "Commits page on GitHub",
+  "screenshots/09-gh-commit-detail.png": "one commit opened on GitHub, showing its changes",
 };
 ghShots.forEach(([rel, t, d]) => body.push(...(has(rel) ? figure(t, rel, d, 3.4) : placeholder(t, d, ghWhat[rel]))));
 
