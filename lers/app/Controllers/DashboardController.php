@@ -6,16 +6,23 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\View;
 use App\Models\Reservation;
+use App\Services\LifecycleSweeper;
 
 final class DashboardController
 {
     public function index(): void
     {
         Auth::requireLogin();
+        LifecycleSweeper::run();   // marks no-shows before the bookings are listed (UC-05 step 1)
+        $labUser = Auth::isLabUser();
+
         View::render('dashboard/index', [
             'title'            => 'Dashboard',
             // Administrator: how many bookings are waiting in the approval queue
             'pendingApprovals' => Auth::role() === 'ADMIN' ? Reservation::countPendingApprovals() : 0,
+            // Lab User: today's bookings with Check in / Check out, and recent decisions (FR-30 – FR-32)
+            'today'            => $labUser ? Reservation::todayForUser(Auth::id()) : [],
+            'updates'          => $labUser ? Reservation::updatesForUser(Auth::id()) : [],
         ]);
     }
 }

@@ -88,6 +88,14 @@ function reservation_badge(string $status): string
     return '<span class="status ' . $class . '"><i class="bi ' . $icon . '" aria-hidden="true"></i>' . e($label) . '</span>';
 }
 
+/** Minutes as text: 45 → "45 min", 60 → "1 h", 95 → "1 h 35 min" */
+function duration_text(int $minutes): string
+{
+    $h = intdiv($minutes, 60);
+    $m = $minutes % 60;
+    return trim(($h ? "$h h" : '') . ($m || !$h ? " $m min" : ''));
+}
+
 /** Show the "Page not found" page and stop (e.g. an id that doesn't exist). */
 function not_found(): never
 {

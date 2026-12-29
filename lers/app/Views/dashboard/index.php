@@ -7,6 +7,8 @@ $previewBadge = '<span class="badge rounded-pill bg-info-subtle text-info-emphas
 
 <?php if (Auth::isLabUser()): ?>
   <!-- ============================== Lab User ============================== -->
+  <?php require APP_ROOT . '/app/Views/dashboard/today.php'; ?>
+
   <div class="row g-3 mb-4">
     <div class="col-md-6 col-xl-4">
       <a class="card h-100 shadow-sm text-decoration-none" href="<?= url('/reservations/new') ?>">

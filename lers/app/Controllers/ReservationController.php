@@ -8,6 +8,7 @@ use App\Core\View;
 use App\Models\Equipment;
 use App\Models\Reservation;
 use App\Services\BookingException;
+use App\Services\LifecycleSweeper;
 use App\Services\ReservationService;
 use App\Validation;
 
@@ -22,6 +23,7 @@ final class ReservationController
     public function index(): void
     {
         Auth::requireRole(...Auth::LAB_USER_ROLES);
+        LifecycleSweeper::run();
         $all = Reservation::forUser(Auth::id());
 
         View::render('reservations/index', [
@@ -58,6 +60,7 @@ final class ReservationController
     public function store(): void
     {
         Auth::requireRole(...Auth::LAB_USER_ROLES);
+        LifecycleSweeper::run();   // a no-show or an expired hold must not block this booking
         [$form, $errors] = $this->validate(true);
 
         if ($errors === []) {
@@ -96,6 +99,7 @@ final class ReservationController
     public function update(int $id): void
     {
         Auth::requireRole(...Auth::LAB_USER_ROLES);
+        LifecycleSweeper::run();
         $r = $this->findOwnChangeable($id);
         [$form, $errors] = $this->validate(false);
         $form['equipment_id'] = $r['equipment_id'];

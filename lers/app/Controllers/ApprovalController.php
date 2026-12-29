@@ -7,6 +7,7 @@ use App\Core\Auth;
 use App\Core\View;
 use App\Models\Reservation;
 use App\Services\BookingException;
+use App\Services\LifecycleSweeper;
 use App\Services\ReservationService;
 use App\Validation;
 
@@ -21,7 +22,7 @@ final class ApprovalController
     public function index(): void
     {
         Auth::requireRole('ADMIN');
-        ReservationService::expireStalePending();   // BR-06, applied lazily on each visit (BR-11)
+        LifecycleSweeper::run();   // e.g. undecided requests whose start has passed (BR-06, BR-11)
 
         $requests = Reservation::pendingApprovals();
         foreach ($requests as &$r) {

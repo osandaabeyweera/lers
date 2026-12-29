@@ -22,6 +22,10 @@ const LAB_OPEN     = '08:00';
 const LAB_CLOSE    = '18:00';
 const SLOT_MINUTES = 30;
 
+// BR-07: check-in opens 10 minutes before the start and closes 15 minutes after it
+const CHECKIN_EARLY_MINUTES = 10;
+const CHECKIN_GRACE_MINUTES = 15;
+
 const EQUIPMENT_CATEGORIES = ['Analytical', 'Electronics', 'Imaging', 'Microscopy', 'Separation', 'Spectroscopy'];
 
 date_default_timezone_set(APP_TIMEZONE);

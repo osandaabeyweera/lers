@@ -3,9 +3,9 @@
 Written by the last test run (`php tools/phpunit.phar`). Run the tests again rather than editing this file.
 A run of only some tests lists only those.
 
-- Run: Tue 29 Dec 2026, 22:21 (Asia/Colombo)
+- Run: Tue 29 Dec 2026, 22:29 (Asia/Colombo)
 - PHP 8.5.12, PHPUnit 12.5.48
-- 99 cases: 99 passed, 0 failed
+- 115 cases: 115 passed, 0 failed
 
 ## Unit tests
 
@@ -64,6 +64,10 @@ A run of only some tests lists only those.
 | UT-51 | Reason of exactly 5 characters | reason "Full." | No errors | No errors | Pass |
 | UT-52 | Reason of exactly 255 characters | reason "r" × 255 | No errors | No errors | Pass |
 | UT-53 | Reason of 256 characters | reason "r" × 256 | rejection_reason: Enter a message of 5–255 characters. The Student will see it. | rejection_reason: Enter a message of 5–255 characters. The Student will see it. | Pass |
+| UT-54 | Check-in window at 09:49:59 | booking starts 10:00, now 09:49:59 | EARLY | EARLY | Pass |
+| UT-55 | Check-in window at 09:50:00 | booking starts 10:00, now 09:50:00 | OPEN | OPEN | Pass |
+| UT-56 | Check-in window at 10:15:00 | booking starts 10:00, now 10:15:00 | OPEN | OPEN | Pass |
+| UT-57 | Check-in window at 10:15:01 | booking starts 10:00, now 10:15:01 | CLOSED | CLOSED | Pass |
 
 ## Integration tests
 
@@ -113,6 +117,17 @@ A run of only some tests lists only those.
 | IT-42 | Booking purpose that is not valid UTF-8 | purpose "9:00" + byte 0x96 + "10:00" | HTTP 400; 0 saved | HTTP 400; 0 saved | Pass |
 | IT-43 | Booking date with a hidden null byte | date tomorrow + byte 0x00 | HTTP 400; 0 saved | HTTP 400; 0 saved | Pass |
 | IT-44 | Booking purpose sent as a list | purpose[]=a | HTTP 400; 0 saved | HTTP 400; 0 saved | Pass |
+| IT-45 | Check in inside the window | booking starts in 5 minutes | button shown; You are checked in. Remember to check out when you finish.; IN_USE, 1 sessions, 1 open; check-out button shown | button shown; You are checked in. Remember to check out when you finish.; IN_USE, 1 sessions, 1 open; check-out button shown | Pass |
+| IT-46 | Check in before the window opens | booking starts in 30 minutes; request sent anyway | button disabled; opening time shown; CONFIRMED, 0 sessions, 0 open | button disabled; opening time shown; CONFIRMED, 0 sessions, 0 open | Pass |
+| IT-47 | No check-in by 15 minutes after the start | one booking started 16 minutes ago, one 14 minutes ago; open the dashboard, then check in to the first | NO_SHOW, 0 sessions, 0 open; CONFIRMED, 0 sessions, 0 open; refused as a no-show; NO_SHOW, 0 sessions, 0 open | NO_SHOW, 0 sessions, 0 open; CONFIRMED, 0 sessions, 0 open; refused as a no-show; NO_SHOW, 0 sessions, 0 open | Pass |
+| IT-48 | Check in to and out of another user's booking | student sends the researcher's reservation ids | Reservation not found.; Reservation not found.; CONFIRMED, 0 sessions, 0 open; IN_USE, 1 sessions, 1 open | Reservation not found.; Reservation not found.; CONFIRMED, 0 sessions, 0 open; IN_USE, 1 sessions, 1 open | Pass |
+| IT-49 | Check in twice | the same check-in request sent two times | You are already checked in to this booking.; IN_USE, 1 sessions, 1 open | You are already checked in to this booking.; IN_USE, 1 sessions, 1 open | Pass |
+| IT-50 | Check out early, then again | one-hour booking, checked in 35 minutes ago | Checked out. Used for 35 min, booked for 1 h.; You have already checked out of this booking.; COMPLETED, 1 sessions, 0 open | Checked out. Used for 35 min, booked for 1 h.; You have already checked out of this booking.; COMPLETED, 1 sessions, 0 open | Pass |
+| IT-51 | Forgotten check-out from two days ago | session open since two days ago | still listed with a reminder; Checked out. Used for 48 h, booked for 1 h.; COMPLETED, 1 sessions, 0 open | still listed with a reminder; Checked out. Used for 48 h, booked for 1 h.; COMPLETED, 1 sessions, 0 open | Pass |
+| IT-52 | Check in to a booking that is waiting for approval | pending booking starts in 5 minutes | Only a confirmed booking can be checked in.; PENDING_APPROVAL, 0 sessions, 0 open | Only a confirmed booking can be checked in.; PENDING_APPROVAL, 0 sessions, 0 open | Pass |
+| IT-53 | Overdue bookings are updated before a new booking is saved | missed booking, undecided request and expired hold exist; another user books something else | NO_SHOW; EXPIRED; EXPIRED | NO_SHOW; EXPIRED; EXPIRED | Pass |
+| IT-54 | Administrator sends a check-in request | admin sends check-in for a confirmed booking | HTTP 403; CONFIRMED, 0 sessions, 0 open | HTTP 403; CONFIRMED, 0 sessions, 0 open | Pass |
+| IT-55 | Dashboard shows decisions made by others | admin rejects the student's request, then retires FM-01 | rejection shown; researcher cancellation shown; student cancellation shown | rejection shown; researcher cancellation shown; student cancellation shown | Pass |
 
 ## System tests
 
@@ -120,3 +135,4 @@ A run of only some tests lists only those.
 |---|---|---|---|---|---|
 | ST-01 | Request, approve, cancel, book again | student requests FM-01; admin approves; researcher tries the same time; student cancels; researcher tries again | Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking approved. The user now sees it as confirmed.; refused; Reservation cancelled. The slot is free for others again.; Booking confirmed. | Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking approved. The user now sees it as confirmed.; refused; Reservation cancelled. The slot is free for others again.; Booking confirmed. | Pass |
 | ST-02 | Request, reject with a reason, request another time | student requests FM-01; admin rejects with a reason; student reads it and requests 16:00 | Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. The slot is reserved for you while the Administrator decides. | Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. The slot is reserved for you while the Administrator decides. | Pass |
+| ST-03 | Book, check in, check out | researcher books FM-01, checks in when it starts, then checks out | Booking confirmed.; You are checked in. Remember to check out when you finish.; Checked out. Used for 0 min, booked for 1 h.; listed as completed | Booking confirmed.; You are checked in. Remember to check out when you finish.; Checked out. Used for 0 min, booked for 1 h.; listed as completed | Pass |

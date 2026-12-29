@@ -19,6 +19,7 @@ $table = function (array $rows, bool $withActions): void { ?>
               <td class="col-fit">
                 <?= reservation_badge($r['status']) ?>
                 <?php if ($r['rejection_reason']): ?><div class="small text-body-secondary mt-1">Reason: “<?= e($r['rejection_reason']) ?>”</div><?php endif; ?>
+                <?php if ($r['check_in_at']): ?><div class="small text-body-secondary mt-1">Used <?= e(substr($r['check_in_at'], 11, 5)) ?> – <?= $r['check_out_at'] ? e(substr($r['check_out_at'], 11, 5)) : 'not checked out' ?></div><?php endif; ?>
                 <?php if ($r['cancel_reason']): ?><div class="small text-body-secondary mt-1"><?= e($r['cancel_reason']) ?></div><?php endif; ?>
               </td>
               <?php if ($withActions): ?>

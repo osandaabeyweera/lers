@@ -13,6 +13,7 @@ use App\Controllers\PasswordController;
 use App\Controllers\PreviewController;
 use App\Controllers\QualificationController;
 use App\Controllers\ReservationController;
+use App\Controllers\UsageController;
 
 /** @var App\Core\Router $router */
 
@@ -41,6 +42,10 @@ $router->post('/reservations',             [ReservationController::class, 'store
 $router->get('/reservations/{id}/edit',    [ReservationController::class, 'edit']);    // open Update form
 $router->post('/reservations/{id}',        [ReservationController::class, 'update']);  // Update
 $router->post('/reservations/{id}/cancel', [ReservationController::class, 'cancel']);  // Delete (soft)
+
+// Check-in and check-out (Researchers and Students; FR-31, FR-32, UC-05)
+$router->post('/reservations/{id}/check-in',  [UsageController::class, 'checkIn']);
+$router->post('/reservations/{id}/check-out', [UsageController::class, 'checkOut']);
 
 // Hybrid approval queue (Administrator; FR-27, FR-28, UC-03)
 $router->get('/admin/approvals',                [ApprovalController::class, 'index']);

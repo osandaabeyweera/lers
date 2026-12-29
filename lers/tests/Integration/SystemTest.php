@@ -67,4 +67,22 @@ final class SystemTest extends IntegrationTestCase
             'student requests FM-01; admin rejects with a reason; student reads it and requests 16:00',
             [$sent, 'Booking rejected. The slot is free again and the Student sees your message.', 'student sees the reason', $sent], $steps);
     }
+
+    #[TestDox('ST-03 Book, check in, check out')]
+    public function testUsageJourney(): void
+    {
+        $user = $this->browser()->login('researcher@lers.test');
+        $steps = [$this->book($user, '14:00', '15:00')];
+        $id = self::lastId();
+        // move tomorrow's booking to now, instead of waiting for it
+        TestApp::run('UPDATE reservations SET start_time = NOW(), end_time = NOW() + INTERVAL 1 HOUR WHERE reservation_id = ?', [$id]);
+        $user->get('/dashboard');
+        $steps[] = $user->post("/reservations/$id/check-in")->follow()->message('You are checked in. Remember to check out when you finish.');
+        $steps[] = $user->post("/reservations/$id/check-out")->follow()->message('Checked out. Used for 0 min, booked for 1 h.');
+        $steps[] = str_contains($user->get('/reservations')->body, 'completed') ? 'listed as completed' : 'not completed';
+
+        $this->check('ST-03', 'Book, check in, check out', 'researcher books FM-01, checks in when it starts, then checks out',
+            ['Booking confirmed.', 'You are checked in. Remember to check out when you finish.',
+             'Checked out. Used for 0 min, booked for 1 h.', 'listed as completed'], $steps);
+    }
 }

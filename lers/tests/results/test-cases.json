@@ -1,5 +1,5 @@
 {
-    "run": "2026-12-29T22:21:26+05:30",
+    "run": "2026-12-29T22:29:05+05:30",
     "php": "8.5.12",
     "phpunit": "12.5.48",
     "cases": {
@@ -311,6 +311,83 @@
             "actual": "HTTP 400; 0 saved",
             "pass": true
         },
+        "IT-45": {
+            "title": "Check in inside the window",
+            "input": "booking starts in 5 minutes",
+            "expected": "button shown; You are checked in. Remember to check out when you finish.; IN_USE, 1 sessions, 1 open; check-out button shown",
+            "actual": "button shown; You are checked in. Remember to check out when you finish.; IN_USE, 1 sessions, 1 open; check-out button shown",
+            "pass": true
+        },
+        "IT-46": {
+            "title": "Check in before the window opens",
+            "input": "booking starts in 30 minutes; request sent anyway",
+            "expected": "button disabled; opening time shown; CONFIRMED, 0 sessions, 0 open",
+            "actual": "button disabled; opening time shown; CONFIRMED, 0 sessions, 0 open",
+            "pass": true
+        },
+        "IT-47": {
+            "title": "No check-in by 15 minutes after the start",
+            "input": "one booking started 16 minutes ago, one 14 minutes ago; open the dashboard, then check in to the first",
+            "expected": "NO_SHOW, 0 sessions, 0 open; CONFIRMED, 0 sessions, 0 open; refused as a no-show; NO_SHOW, 0 sessions, 0 open",
+            "actual": "NO_SHOW, 0 sessions, 0 open; CONFIRMED, 0 sessions, 0 open; refused as a no-show; NO_SHOW, 0 sessions, 0 open",
+            "pass": true
+        },
+        "IT-48": {
+            "title": "Check in to and out of another user's booking",
+            "input": "student sends the researcher's reservation ids",
+            "expected": "Reservation not found.; Reservation not found.; CONFIRMED, 0 sessions, 0 open; IN_USE, 1 sessions, 1 open",
+            "actual": "Reservation not found.; Reservation not found.; CONFIRMED, 0 sessions, 0 open; IN_USE, 1 sessions, 1 open",
+            "pass": true
+        },
+        "IT-49": {
+            "title": "Check in twice",
+            "input": "the same check-in request sent two times",
+            "expected": "You are already checked in to this booking.; IN_USE, 1 sessions, 1 open",
+            "actual": "You are already checked in to this booking.; IN_USE, 1 sessions, 1 open",
+            "pass": true
+        },
+        "IT-50": {
+            "title": "Check out early, then again",
+            "input": "one-hour booking, checked in 35 minutes ago",
+            "expected": "Checked out. Used for 35 min, booked for 1 h.; You have already checked out of this booking.; COMPLETED, 1 sessions, 0 open",
+            "actual": "Checked out. Used for 35 min, booked for 1 h.; You have already checked out of this booking.; COMPLETED, 1 sessions, 0 open",
+            "pass": true
+        },
+        "IT-51": {
+            "title": "Forgotten check-out from two days ago",
+            "input": "session open since two days ago",
+            "expected": "still listed with a reminder; Checked out. Used for 48 h, booked for 1 h.; COMPLETED, 1 sessions, 0 open",
+            "actual": "still listed with a reminder; Checked out. Used for 48 h, booked for 1 h.; COMPLETED, 1 sessions, 0 open",
+            "pass": true
+        },
+        "IT-52": {
+            "title": "Check in to a booking that is waiting for approval",
+            "input": "pending booking starts in 5 minutes",
+            "expected": "Only a confirmed booking can be checked in.; PENDING_APPROVAL, 0 sessions, 0 open",
+            "actual": "Only a confirmed booking can be checked in.; PENDING_APPROVAL, 0 sessions, 0 open",
+            "pass": true
+        },
+        "IT-53": {
+            "title": "Overdue bookings are updated before a new booking is saved",
+            "input": "missed booking, undecided request and expired hold exist; another user books something else",
+            "expected": "NO_SHOW; EXPIRED; EXPIRED",
+            "actual": "NO_SHOW; EXPIRED; EXPIRED",
+            "pass": true
+        },
+        "IT-54": {
+            "title": "Administrator sends a check-in request",
+            "input": "admin sends check-in for a confirmed booking",
+            "expected": "HTTP 403; CONFIRMED, 0 sessions, 0 open",
+            "actual": "HTTP 403; CONFIRMED, 0 sessions, 0 open",
+            "pass": true
+        },
+        "IT-55": {
+            "title": "Dashboard shows decisions made by others",
+            "input": "admin rejects the student's request, then retires FM-01",
+            "expected": "rejection shown; researcher cancellation shown; student cancellation shown",
+            "actual": "rejection shown; researcher cancellation shown; student cancellation shown",
+            "pass": true
+        },
         "ST-01": {
             "title": "Request, approve, cancel, book again",
             "input": "student requests FM-01; admin approves; researcher tries the same time; student cancels; researcher tries again",
@@ -323,6 +400,13 @@
             "input": "student requests FM-01; admin rejects with a reason; student reads it and requests 16:00",
             "expected": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. The slot is reserved for you while the Administrator decides.",
             "actual": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. The slot is reserved for you while the Administrator decides.",
+            "pass": true
+        },
+        "ST-03": {
+            "title": "Book, check in, check out",
+            "input": "researcher books FM-01, checks in when it starts, then checks out",
+            "expected": "Booking confirmed.; You are checked in. Remember to check out when you finish.; Checked out. Used for 0 min, booked for 1 h.; listed as completed",
+            "actual": "Booking confirmed.; You are checked in. Remember to check out when you finish.; Checked out. Used for 0 min, booked for 1 h.; listed as completed",
             "pass": true
         },
         "UT-01": {
@@ -694,6 +778,34 @@
             "input": "reason \"r\" × 256",
             "expected": "rejection_reason: Enter a message of 5–255 characters. The Student will see it.",
             "actual": "rejection_reason: Enter a message of 5–255 characters. The Student will see it.",
+            "pass": true
+        },
+        "UT-54": {
+            "title": "Check-in window at 09:49:59",
+            "input": "booking starts 10:00, now 09:49:59",
+            "expected": "EARLY",
+            "actual": "EARLY",
+            "pass": true
+        },
+        "UT-55": {
+            "title": "Check-in window at 09:50:00",
+            "input": "booking starts 10:00, now 09:50:00",
+            "expected": "OPEN",
+            "actual": "OPEN",
+            "pass": true
+        },
+        "UT-56": {
+            "title": "Check-in window at 10:15:00",
+            "input": "booking starts 10:00, now 10:15:00",
+            "expected": "OPEN",
+            "actual": "OPEN",
+            "pass": true
+        },
+        "UT-57": {
+            "title": "Check-in window at 10:15:01",
+            "input": "booking starts 10:00, now 10:15:01",
+            "expected": "CLOSED",
+            "actual": "CLOSED",
             "pass": true
         }
     }

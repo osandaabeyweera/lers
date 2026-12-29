@@ -15,13 +15,58 @@ final class Reservation
     public static function forUser(int $userId): array
     {
         $stmt = Database::get()->prepare(
-            "SELECT r.*, e.name AS equipment_name, e.asset_tag, e.location,
+            "SELECT r.*, e.name AS equipment_name, e.asset_tag, e.location, s.check_in_at, s.check_out_at,
                     (r.status IN ('CONFIRMED','PENDING_APPROVAL') AND r.start_time > NOW()) AS can_change,
                     (r.end_time > NOW()) AS is_upcoming
                FROM reservations r
                JOIN equipment e ON e.equipment_id = r.equipment_id
+               LEFT JOIN usage_sessions s ON s.reservation_id = r.reservation_id
               WHERE r.user_id = ?
               ORDER BY r.start_time DESC"
+        );
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Dashboard: the user's bookings for today, plus any session still open from an
+     * earlier day, so a forgotten check-out can always be closed (BR-08).
+     */
+    public static function todayForUser(int $userId): array
+    {
+        $stmt = Database::get()->prepare(
+            "SELECT r.reservation_id, r.start_time, r.end_time, r.status, e.name AS equipment_name, e.asset_tag, e.location,
+                    s.check_in_at, s.check_out_at, (r.end_time <= NOW()) AS is_over,
+                    TIMESTAMPDIFF(MINUTE, s.check_in_at, COALESCE(s.check_out_at, NOW())) AS used_minutes
+               FROM reservations r
+               JOIN equipment e ON e.equipment_id = r.equipment_id
+               LEFT JOIN usage_sessions s ON s.reservation_id = r.reservation_id
+              WHERE r.user_id = ?
+                AND (r.status = 'IN_USE'
+                     OR (r.start_time >= CURDATE() AND r.start_time < CURDATE() + INTERVAL 1 DAY
+                         AND r.status IN ('PENDING_APPROVAL','CONFIRMED','COMPLETED','NO_SHOW')))
+              ORDER BY r.start_time"
+        );
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Dashboard: decisions made by someone else in the last 7 days (FR-30): approvals for
+     * bookings still to come, rejections, and cancellations by the system.
+     */
+    public static function updatesForUser(int $userId): array
+    {
+        $stmt = Database::get()->prepare(
+            "SELECT r.start_time, r.end_time, r.status, r.rejection_reason, r.cancel_reason, e.name AS equipment_name, e.asset_tag
+               FROM reservations r
+               JOIN equipment e ON e.equipment_id = r.equipment_id
+              WHERE r.user_id = ?
+                AND ((r.status = 'CONFIRMED' AND r.start_time > NOW() AND r.decided_at > NOW() - INTERVAL 7 DAY)
+                     OR (r.status = 'REJECTED' AND r.decided_at > NOW() - INTERVAL 7 DAY)
+                     OR (r.status = 'CANCELLED' AND r.cancelled_by <> r.user_id AND r.cancelled_at > NOW() - INTERVAL 7 DAY))
+              ORDER BY COALESCE(r.cancelled_at, r.decided_at) DESC
+              LIMIT 5"
         );
         $stmt->execute([$userId]);
         return $stmt->fetchAll();

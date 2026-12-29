@@ -130,13 +130,75 @@ final class ReservationService
         });
     }
 
-    /** BR-06: a pending request whose start time has passed without a decision becomes EXPIRED (lazy sweep, BR-11). */
-    public static function expireStalePending(): void
+    /**
+     * Check in (FR-31): opens a usage session and sets the booking to IN_USE.
+     * The row is locked, so clicking twice can't open two sessions.
+     */
+    public static function checkIn(int $userId, int $reservationId): void
     {
-        Database::get()->exec(
-            "UPDATE reservations SET status = 'EXPIRED'
-              WHERE status = 'PENDING_APPROVAL' AND start_time <= NOW()"
-        );
+        self::inTransaction(function (PDO $pdo) use ($userId, $reservationId): void {
+            $r      = self::lockOwn($pdo, $userId, $reservationId);
+            $start  = strtotime($r['start_time']);
+            $closes = date('H:i', $start + CHECKIN_GRACE_MINUTES * 60);
+
+            if ($r['status'] === 'IN_USE') {
+                throw new BookingException('You are already checked in to this booking.');
+            }
+            if ($r['status'] === 'NO_SHOW') {
+                throw new BookingException("Check-in closed at $closes, so this booking was marked as a no-show.");
+            }
+            if ($r['status'] !== 'CONFIRMED') {
+                throw new BookingException('Only a confirmed booking can be checked in.');
+            }
+            $window = self::checkInWindow($r['start_time'], time());
+            if ($window === 'EARLY') {
+                throw new BookingException('Check-in opens at ' . date('H:i', $start - CHECKIN_EARLY_MINUTES * 60)
+                    . ' on ' . date('j M', $start) . '.');
+            }
+            if ($window === 'CLOSED') {
+                throw new BookingException("Check-in closed at $closes.");
+            }
+
+            $pdo->prepare('INSERT INTO usage_sessions (reservation_id, check_in_at) VALUES (?, NOW())')->execute([$reservationId]);
+            $pdo->prepare("UPDATE reservations SET status = 'IN_USE' WHERE reservation_id = ?")->execute([$reservationId]);
+        });
+    }
+
+    /**
+     * Check out (FR-32): closes the usage session and sets the booking to COMPLETED.
+     * Allowed at any time after check-in, early or late (BR-08).
+     *
+     * @return array{0: int, 1: int}  [actual minutes, booked minutes]
+     */
+    public static function checkOut(int $userId, int $reservationId): array
+    {
+        return self::inTransaction(function (PDO $pdo) use ($userId, $reservationId): array {
+            $r = self::lockOwn($pdo, $userId, $reservationId);
+            if ($r['status'] !== 'IN_USE') {
+                throw new BookingException($r['status'] === 'COMPLETED'
+                    ? 'You have already checked out of this booking.'
+                    : 'You are not checked in to this booking.');
+            }
+
+            $pdo->prepare('UPDATE usage_sessions SET check_out_at = NOW() WHERE reservation_id = ? AND check_out_at IS NULL')
+                ->execute([$reservationId]);
+            $pdo->prepare("UPDATE reservations SET status = 'COMPLETED' WHERE reservation_id = ?")->execute([$reservationId]);
+
+            $stmt = $pdo->prepare('SELECT TIMESTAMPDIFF(MINUTE, check_in_at, check_out_at) FROM usage_sessions WHERE reservation_id = ?');
+            $stmt->execute([$reservationId]);
+            return [(int) $stmt->fetchColumn(), intdiv(strtotime($r['end_time']) - strtotime($r['start_time']), 60)];
+        });
+    }
+
+    /** BR-07: is check-in 'EARLY', 'OPEN' or 'CLOSED' at the moment $now? Both ends of the window count as open. */
+    public static function checkInWindow(string $startTime, int $now): string
+    {
+        $start = strtotime($startTime);
+        return match (true) {
+            $now < $start - CHECKIN_EARLY_MINUTES * 60 => 'EARLY',
+            $now > $start + CHECKIN_GRACE_MINUTES * 60 => 'CLOSED',
+            default                                    => 'OPEN',
+        };
     }
 
     /**
@@ -264,16 +326,18 @@ final class ReservationService
         return $flagged && $role === 'STUDENT' ? 'PENDING_APPROVAL' : 'CONFIRMED';
     }
 
-    /** The user's own reservation, locked, and still allowed to change (future CONFIRMED / PENDING_APPROVAL). */
-    private static function findChangeable(PDO $pdo, int $userId, int $reservationId): array
+    /** The user's own reservation, locked until COMMIT. Someone else's id gives the same answer as a missing one. */
+    private static function lockOwn(PDO $pdo, int $userId, int $reservationId): array
     {
         $stmt = $pdo->prepare('SELECT * FROM reservations WHERE reservation_id = ? AND user_id = ? FOR UPDATE');
         $stmt->execute([$reservationId, $userId]);
-        $reservation = $stmt->fetch();
+        return $stmt->fetch() ?: throw new BookingException('Reservation not found.');
+    }
 
-        if (!$reservation) {
-            throw new BookingException('Reservation not found.');
-        }
+    /** The user's own reservation, locked, and still allowed to change (future CONFIRMED / PENDING_APPROVAL). */
+    private static function findChangeable(PDO $pdo, int $userId, int $reservationId): array
+    {
+        $reservation = self::lockOwn($pdo, $userId, $reservationId);
         if (!in_array($reservation['status'], ['CONFIRMED', 'PENDING_APPROVAL'], true)
             || strtotime($reservation['start_time']) <= time()) {
             throw new BookingException('This reservation has already started or is closed, so it can no longer be changed.');
