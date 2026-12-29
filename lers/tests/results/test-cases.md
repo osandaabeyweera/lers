@@ -3,9 +3,9 @@
 Written by the last test run (`php tools/phpunit.phar`). Run the tests again rather than editing this file.
 A run of only some tests lists only those.
 
-- Run: Mon 14 Dec 2026, 22:30 (Asia/Colombo)
+- Run: Tue 29 Dec 2026, 22:21 (Asia/Colombo)
 - PHP 8.5.12, PHPUnit 12.5.48
-- 83 cases: 83 passed, 0 failed
+- 99 cases: 99 passed, 0 failed
 
 ## Unit tests
 
@@ -99,3 +99,24 @@ A run of only some tests lists only those.
 | IT-28 | Admin adds equipment, with the tag in lower case | tag " sp-02 ", name "Benchtop pH Meter", category Analytical | Equipment SP-02 was added.; saved as SP-02, AVAILABLE | Equipment SP-02 was added.; saved as SP-02, AVAILABLE | Pass |
 | IT-29 | Admin adds equipment with a tag that is taken | tag "sp-01" (SP-01 is the UV-Vis Spectrophotometer) | This asset tag is already used.; 5 items | This asset tag is already used.; 5 items | Pass |
 | IT-30 | Admin retires equipment that has future bookings | admin retires FM-01 (2 pending requests, 1 confirmed booking) | Equipment FM-01 was retired. 3 future reservation(s) were cancelled.; FM-01 RETIRED; 3 reservations CANCELLED | Equipment FM-01 was retired. 3 future reservation(s) were cancelled.; FM-01 RETIRED; 3 reservations CANCELLED | Pass |
+| IT-31 | Booking sent without signing in | POST /reservations, signed out | HTTP 302 to /login; 0 saved | HTTP 302 to /login; 0 saved | Pass |
+| IT-32 | Booking sent by an Administrator | POST /reservations as admin | HTTP 403; 0 saved | HTTP 403; 0 saved | Pass |
+| IT-33 | Booking with every field missing | POST /reservations with only the token | HTTP 422; 4 messages | HTTP 422; 4 messages | Pass |
+| IT-34 | Booking for equipment that does not exist | equipment_id 999 | HTTP 422; That equipment does not exist.; 0 saved | HTTP 422; That equipment does not exist.; 0 saved | Pass |
+| IT-35 | Cancel address opened as a link | GET /reservations/1/cancel as its owner | HTTP 404; status stays PENDING_APPROVAL | HTTP 404; status stays PENDING_APPROVAL | Pass |
+| IT-36 | Opening someone else's booking | GET /reservations/3/edit as student (it is the researcher's) | HTTP 404 | HTTP 404 | Pass |
+| IT-37 | Approving the same request twice | POST /admin/approvals/1/approve, two times | This request is no longer pending. It may have been cancelled or already decided.; status stays CONFIRMED | This request is no longer pending. It may have been cancelled or already decided.; status stays CONFIRMED | Pass |
+| IT-38 | Approving while a Researcher is booking the same time | admin approves reservation 1 while the researcher's booking for that time is being saved | approval waited; A confirmed booking now overlaps this time, so it can't be approved. Reject it and ask the Student to request a different time.; 1 confirmed booking for that time | approval waited; A confirmed booking now overlaps this time, so it can't be approved. Reject it and ask the Student to request a different time.; 1 confirmed booking for that time | Pass |
+| IT-39 | Changing a booking while it is being approved | student moves reservation 1 while the admin's approval of it is being saved | approval saved; Booking updated. The new time needs Administrator approval again. | approval saved; Booking updated. The new time needs Administrator approval again. | Pass |
+| IT-40 | Approve button on a page that has expired | POST /admin/approvals/1/approve with an old token | Sent to /admin/approvals; HTTP 200; Your form expired. Please try again.; status PENDING_APPROVAL | Sent to /admin/approvals; HTTP 200; Your form expired. Please try again.; status PENDING_APPROVAL | Pass |
+| IT-41 | Sign-out button on a page that has expired | POST /logout with an old token | Sent to /; HTTP 200; Your form expired. Please try again. | Sent to /; HTTP 200; Your form expired. Please try again. | Pass |
+| IT-42 | Booking purpose that is not valid UTF-8 | purpose "9:00" + byte 0x96 + "10:00" | HTTP 400; 0 saved | HTTP 400; 0 saved | Pass |
+| IT-43 | Booking date with a hidden null byte | date tomorrow + byte 0x00 | HTTP 400; 0 saved | HTTP 400; 0 saved | Pass |
+| IT-44 | Booking purpose sent as a list | purpose[]=a | HTTP 400; 0 saved | HTTP 400; 0 saved | Pass |
+
+## System tests
+
+| ID | Test case | Input | Expected result | Actual result | Result |
+|---|---|---|---|---|---|
+| ST-01 | Request, approve, cancel, book again | student requests FM-01; admin approves; researcher tries the same time; student cancels; researcher tries again | Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking approved. The user now sees it as confirmed.; refused; Reservation cancelled. The slot is free for others again.; Booking confirmed. | Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking approved. The user now sees it as confirmed.; refused; Reservation cancelled. The slot is free for others again.; Booking confirmed. | Pass |
+| ST-02 | Request, reject with a reason, request another time | student requests FM-01; admin rejects with a reason; student reads it and requests 16:00 | Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. The slot is reserved for you while the Administrator decides. | Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. The slot is reserved for you while the Administrator decides. | Pass |

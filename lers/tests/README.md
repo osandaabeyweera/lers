@@ -1,6 +1,6 @@
 # LERS automated tests
 
-PHPUnit 12 tests, added in Chapter 06. Run every command from the `lers` folder.
+PHPUnit 12 tests, added in Chapter 06 and extended in Chapter 08. Run every command from the `lers` folder.
 
 ## One-time setup
 
@@ -25,9 +25,13 @@ PHPUnit 12 tests, added in Chapter 06. Run every command from the `lers` folder.
 | `php tools/phpunit.phar --filter BookingTest` | one test class |
 
 - **Unit tests** (`tests/Unit/`, UT-01 to UT-53) call the rules in `app/Validation.php` directly.
-- **Integration tests** (`tests/Integration/`, IT-01 to IT-30) rebuild `lers_test` from
+- **Integration tests** (`tests/Integration/`, IT-01 to IT-44, ST-01 and ST-02) rebuild `lers_test` from
   `database/schema.sql` and `database/seed.sql` before every test, start the app on PHP's built-in
   web server at `127.0.0.1:8765`, and use it through real HTTP requests, the way a browser does.
+
+- `ApiTest` sends requests straight to an address, including ones the pages never send.
+- `RegressionTest` has one test for each fault found in Chapter 08; each failed before its fix.
+- `SystemTest` follows a whole job across several signed-in users.
 
 Each run writes its test cases (input, expected result, actual result, Pass/Fail) to
 `tests/results/test-cases.md`.

@@ -23,13 +23,13 @@ final class Csrf
         return '<input type="hidden" name="_csrf" value="' . self::token() . '">';
     }
 
-    public static function verify(): void
+    /** @param string $returnTo a page the user can open, shown with the message when the token is wrong */
+    public static function verify(string $returnTo): void
     {
         $sent = $_POST['_csrf'] ?? '';
         if (!is_string($sent) || !hash_equals(self::token(), $sent)) {
-            http_response_code(419);
             flash('danger', 'Your form expired. Please try again.');
-            redirect(request_path());
+            redirect($returnTo);
         }
     }
 }

@@ -1,5 +1,5 @@
 {
-    "run": "2026-12-14T22:30:37+05:30",
+    "run": "2026-12-29T22:21:26+05:30",
     "php": "8.5.12",
     "phpunit": "12.5.48",
     "cases": {
@@ -211,6 +211,118 @@
             "input": "admin retires FM-01 (2 pending requests, 1 confirmed booking)",
             "expected": "Equipment FM-01 was retired. 3 future reservation(s) were cancelled.; FM-01 RETIRED; 3 reservations CANCELLED",
             "actual": "Equipment FM-01 was retired. 3 future reservation(s) were cancelled.; FM-01 RETIRED; 3 reservations CANCELLED",
+            "pass": true
+        },
+        "IT-31": {
+            "title": "Booking sent without signing in",
+            "input": "POST /reservations, signed out",
+            "expected": "HTTP 302 to /login; 0 saved",
+            "actual": "HTTP 302 to /login; 0 saved",
+            "pass": true
+        },
+        "IT-32": {
+            "title": "Booking sent by an Administrator",
+            "input": "POST /reservations as admin",
+            "expected": "HTTP 403; 0 saved",
+            "actual": "HTTP 403; 0 saved",
+            "pass": true
+        },
+        "IT-33": {
+            "title": "Booking with every field missing",
+            "input": "POST /reservations with only the token",
+            "expected": "HTTP 422; 4 messages",
+            "actual": "HTTP 422; 4 messages",
+            "pass": true
+        },
+        "IT-34": {
+            "title": "Booking for equipment that does not exist",
+            "input": "equipment_id 999",
+            "expected": "HTTP 422; That equipment does not exist.; 0 saved",
+            "actual": "HTTP 422; That equipment does not exist.; 0 saved",
+            "pass": true
+        },
+        "IT-35": {
+            "title": "Cancel address opened as a link",
+            "input": "GET /reservations/1/cancel as its owner",
+            "expected": "HTTP 404; status stays PENDING_APPROVAL",
+            "actual": "HTTP 404; status stays PENDING_APPROVAL",
+            "pass": true
+        },
+        "IT-36": {
+            "title": "Opening someone else's booking",
+            "input": "GET /reservations/3/edit as student (it is the researcher's)",
+            "expected": "HTTP 404",
+            "actual": "HTTP 404",
+            "pass": true
+        },
+        "IT-37": {
+            "title": "Approving the same request twice",
+            "input": "POST /admin/approvals/1/approve, two times",
+            "expected": "This request is no longer pending. It may have been cancelled or already decided.; status stays CONFIRMED",
+            "actual": "This request is no longer pending. It may have been cancelled or already decided.; status stays CONFIRMED",
+            "pass": true
+        },
+        "IT-38": {
+            "title": "Approving while a Researcher is booking the same time",
+            "input": "admin approves reservation 1 while the researcher's booking for that time is being saved",
+            "expected": "approval waited; A confirmed booking now overlaps this time, so it can't be approved. Reject it and ask the Student to request a different time.; 1 confirmed booking for that time",
+            "actual": "approval waited; A confirmed booking now overlaps this time, so it can't be approved. Reject it and ask the Student to request a different time.; 1 confirmed booking for that time",
+            "pass": true
+        },
+        "IT-39": {
+            "title": "Changing a booking while it is being approved",
+            "input": "student moves reservation 1 while the admin's approval of it is being saved",
+            "expected": "approval saved; Booking updated. The new time needs Administrator approval again.",
+            "actual": "approval saved; Booking updated. The new time needs Administrator approval again.",
+            "pass": true
+        },
+        "IT-40": {
+            "title": "Approve button on a page that has expired",
+            "input": "POST /admin/approvals/1/approve with an old token",
+            "expected": "Sent to /admin/approvals; HTTP 200; Your form expired. Please try again.; status PENDING_APPROVAL",
+            "actual": "Sent to /admin/approvals; HTTP 200; Your form expired. Please try again.; status PENDING_APPROVAL",
+            "pass": true
+        },
+        "IT-41": {
+            "title": "Sign-out button on a page that has expired",
+            "input": "POST /logout with an old token",
+            "expected": "Sent to /; HTTP 200; Your form expired. Please try again.",
+            "actual": "Sent to /; HTTP 200; Your form expired. Please try again.",
+            "pass": true
+        },
+        "IT-42": {
+            "title": "Booking purpose that is not valid UTF-8",
+            "input": "purpose \"9:00\" + byte 0x96 + \"10:00\"",
+            "expected": "HTTP 400; 0 saved",
+            "actual": "HTTP 400; 0 saved",
+            "pass": true
+        },
+        "IT-43": {
+            "title": "Booking date with a hidden null byte",
+            "input": "date tomorrow + byte 0x00",
+            "expected": "HTTP 400; 0 saved",
+            "actual": "HTTP 400; 0 saved",
+            "pass": true
+        },
+        "IT-44": {
+            "title": "Booking purpose sent as a list",
+            "input": "purpose[]=a",
+            "expected": "HTTP 400; 0 saved",
+            "actual": "HTTP 400; 0 saved",
+            "pass": true
+        },
+        "ST-01": {
+            "title": "Request, approve, cancel, book again",
+            "input": "student requests FM-01; admin approves; researcher tries the same time; student cancels; researcher tries again",
+            "expected": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking approved. The user now sees it as confirmed.; refused; Reservation cancelled. The slot is free for others again.; Booking confirmed.",
+            "actual": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking approved. The user now sees it as confirmed.; refused; Reservation cancelled. The slot is free for others again.; Booking confirmed.",
+            "pass": true
+        },
+        "ST-02": {
+            "title": "Request, reject with a reason, request another time",
+            "input": "student requests FM-01; admin rejects with a reason; student reads it and requests 16:00",
+            "expected": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. The slot is reserved for you while the Administrator decides.",
+            "actual": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. The slot is reserved for you while the Administrator decides.",
             "pass": true
         },
         "UT-01": {

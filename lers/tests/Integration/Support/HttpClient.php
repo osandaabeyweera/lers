@@ -36,6 +36,34 @@ final class HttpClient
     }
 
     /**
+     * Start a POST and leave it running, for the tests with two users at the same moment.
+     * Waits one second, which is long enough for the request to reach a database lock.
+     * $waiting is true if the app has not answered by then. The returned function waits
+     * for the answer and loads it into this client, as post() does.
+     */
+    public function postInBackground(string $path, array $fields, ?bool &$waiting = null): \Closure
+    {
+        $headers = [];
+        $ch    = $this->prepare('POST', $path, $fields + ['_csrf' => $this->csrf], $headers);
+        $multi = curl_multi_init();
+        curl_multi_add_handle($multi, $ch);
+        $until = microtime(true) + 1;
+        do {
+            curl_multi_exec($multi, $running);
+            usleep(10_000);
+        } while ($running && microtime(true) < $until);
+        $waiting = $running > 0;
+
+        return function () use ($multi, $ch, &$headers): self {
+            do {
+                curl_multi_exec($multi, $running);
+                usleep(10_000);
+            } while ($running);
+            return $this->load($ch, (string) curl_multi_getcontent($ch), $headers);
+        };
+    }
+
+    /**
      * Open the page a redirect points to. If the response was NOT a redirect
      * (e.g. the form came back with an error), stay on it, so the test reads
      * the message that page shows instead of loading a different page.
@@ -82,8 +110,14 @@ final class HttpClient
 
     private function request(string $method, string $path, array $fields = []): self
     {
-        $ch = curl_init(TestApp::baseUrl() . $path);
         $headers = [];
+        $ch = $this->prepare($method, $path, $fields, $headers);
+        return $this->load($ch, (string) curl_exec($ch), $headers);
+    }
+
+    private function prepare(string $method, string $path, array $fields, array &$headers): \CurlHandle
+    {
+        $ch = curl_init(TestApp::baseUrl() . $path);
         curl_setopt_array($ch, [
             CURLOPT_CUSTOMREQUEST  => $method,
             CURLOPT_RETURNTRANSFER => true,
@@ -98,7 +132,13 @@ final class HttpClient
         if ($method === 'POST') {
             curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($fields));
         }
-        $this->body     = (string) curl_exec($ch);
+        return $ch;
+    }
+
+    /** Keep what a test needs from a response: status, redirect, cookies and the next CSRF token. */
+    private function load(\CurlHandle $ch, string $body, array $headers): self
+    {
+        $this->body     = $body;
         $this->status   = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $this->location = null;
 

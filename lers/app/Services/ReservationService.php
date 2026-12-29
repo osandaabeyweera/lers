@@ -54,9 +54,13 @@ final class ReservationService
      */
     public static function reschedule(int $userId, int $reservationId, string $start, string $end, ?string $purpose): string
     {
-        return self::inTransaction(function (PDO $pdo) use ($userId, $reservationId, $start, $end, $purpose): string {
-            $current = self::findChangeable($pdo, $userId, $reservationId);
-            $status  = self::lockAndCheck($pdo, $userId, (int) $current['equipment_id'], $start, $end, $reservationId);
+        $equipmentId = self::equipmentOf($reservationId);
+
+        return self::inTransaction(function (PDO $pdo) use ($userId, $reservationId, $equipmentId, $start, $end, $purpose): string {
+            // same lock order as decide(): equipment first, then the reservation. The other way round can deadlock.
+            self::lockEquipment($pdo, $equipmentId);
+            self::findChangeable($pdo, $userId, $reservationId);
+            $status = self::lockAndCheck($pdo, $userId, $equipmentId, $start, $end, $reservationId);
 
             $pdo->prepare(
                 'UPDATE reservations
@@ -89,13 +93,11 @@ final class ReservationService
      */
     public static function decide(int $adminId, int $reservationId, bool $approve, ?string $reason = null): void
     {
-        self::inTransaction(function (PDO $pdo) use ($adminId, $reservationId, $approve, $reason): void {
-            $stmt = $pdo->prepare('SELECT equipment_id FROM reservations WHERE reservation_id = ?');
-            $stmt->execute([$reservationId]);
-            $equipmentId = (int) $stmt->fetchColumn();
+        $equipmentId = self::equipmentOf($reservationId);
 
+        self::inTransaction(function (PDO $pdo) use ($adminId, $reservationId, $equipmentId, $approve, $reason): void {
             // same lock order as booking: equipment first, then the request
-            $pdo->prepare('SELECT equipment_id FROM equipment WHERE equipment_id = ? FOR UPDATE')->execute([$equipmentId]);
+            self::lockEquipment($pdo, $equipmentId);
             $stmt = $pdo->prepare('SELECT status, start_time, end_time FROM reservations WHERE reservation_id = ? FOR UPDATE');
             $stmt->execute([$reservationId]);
             $r = $stmt->fetch();
@@ -186,6 +188,28 @@ final class ReservationService
             }
         }
         return null;
+    }
+
+    // ------------------------------------------------------------------ locking
+
+    /**
+     * Which equipment a reservation is for (0 if there is no such reservation). It never changes.
+     *
+     * Call this BEFORE the transaction. In MySQL's REPEATABLE READ, the first plain SELECT of a
+     * transaction fixes what every later plain SELECT can see. If that happens before the wait for
+     * the lock, the overlap check misses a booking saved during the wait.
+     */
+    private static function equipmentOf(int $reservationId): int
+    {
+        $stmt = Database::get()->prepare('SELECT equipment_id FROM reservations WHERE reservation_id = ?');
+        $stmt->execute([$reservationId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** Wait for, then hold, the equipment row until COMMIT. Must be the first statement of the transaction. */
+    private static function lockEquipment(PDO $pdo, int $equipmentId): void
+    {
+        $pdo->prepare('SELECT equipment_id FROM equipment WHERE equipment_id = ? FOR UPDATE')->execute([$equipmentId]);
     }
 
     // ------------------------------------------------------------------ rules

@@ -31,8 +31,9 @@ final class Router
             $regex = '#^' . preg_replace('#\{\w+\}#', '(\d+)', $pattern) . '$#';
             if (preg_match($regex, $path, $matches)) {
                 array_shift($matches);              // drop the full match, keep the {id} values
+                Input::verify();
                 if ($method === 'POST') {
-                    Csrf::verify();                 // every form must carry the CSRF token
+                    Csrf::verify($this->nearestPage($path));   // every form must carry the CSRF token
                 }
                 (new $class())->$action(...array_map('intval', $matches));
                 return;
@@ -41,5 +42,17 @@ final class Router
 
         http_response_code(404);
         View::render('errors/404', ['title' => 'Page not found']);
+    }
+
+    /**
+     * The closest address that can be opened as a page. Many forms post to an address with no page
+     * of its own, e.g. '/admin/approvals/5/approve' → '/admin/approvals', '/logout' → '/'.
+     */
+    private function nearestPage(string $path): string
+    {
+        while ($path !== '/' && !isset($this->routes['GET'][$path])) {
+            $path = rtrim(dirname($path), '/\\') ?: '/';
+        }
+        return $path;
     }
 }

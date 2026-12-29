@@ -63,7 +63,7 @@ final class TestReport
         $out .= '- PHP ' . PHP_VERSION . ', PHPUnit ' . Version::id() . "\n";
         $out .= "- $total cases: $passed passed, " . ($total - $passed) . " failed\n";
 
-        foreach (['UT' => 'Unit tests', 'IT' => 'Integration tests'] as $prefix => $heading) {
+        foreach (['UT' => 'Unit tests', 'IT' => 'Integration tests', 'ST' => 'System tests'] as $prefix => $heading) {
             $rows = array_filter(self::$cases, fn ($k) => str_starts_with($k, $prefix), ARRAY_FILTER_USE_KEY);
             if ($rows === []) {
                 continue;
