@@ -10,6 +10,7 @@ use Tests\Support\LersTestCase;
 /** Add / Edit Equipment rules (FR-09, FR-10). */
 final class EquipmentValidationTest extends LersTestCase
 {
+    private const CATEGORIES = ['Analytical', 'Electronics', 'Imaging', 'Microscopy', 'Separation', 'Spectroscopy'];
     private const VALID = [
         'asset_tag' => 'SP-02', 'name' => 'Benchtop pH Meter', 'category' => 'Analytical',
         'location' => 'Lab B – Room 204', 'description' => '',
@@ -36,19 +37,19 @@ final class EquipmentValidationTest extends LersTestCase
     public function testEquipmentRules(array $change, string $input, array $expected): void
     {
         [$id, $title] = explode(' ', $this->dataName(), 2);
-        [, $errors] = Validation::equipment($change + self::VALID, EQUIPMENT_CATEGORIES);
+        [, $errors] = Validation::equipment($change + self::VALID, self::CATEGORIES);
         $this->check($id, $title, $input, $expected, $errors);
     }
 
     public function testAssetTagIsTrimmedAndUpperCased(): void
     {
-        [$data, $errors] = Validation::equipment(['asset_tag' => ' sp-02 '] + self::VALID, EQUIPMENT_CATEGORIES);
+        [$data, $errors] = Validation::equipment(['asset_tag' => ' sp-02 '] + self::VALID, self::CATEGORIES);
         $this->check('UT-27', 'Asset tag is trimmed and upper-cased', 'tag " sp-02 "', ['SP-02', []], [$data['asset_tag'], $errors]);
     }
 
     public function testUntickedApprovalBoxMeansNoApproval(): void
     {
-        [$data] = Validation::equipment(self::VALID, EQUIPMENT_CATEGORIES);   // browsers don't send unticked boxes
+        [$data] = Validation::equipment(self::VALID, self::CATEGORIES);   // browsers don't send unticked boxes
         $this->check('UT-28', 'Unticked "needs approval" box', 'requires_approval not sent', 0, $data['requires_approval']);
     }
 }

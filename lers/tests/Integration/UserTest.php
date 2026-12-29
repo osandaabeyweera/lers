@@ -20,7 +20,7 @@ final class UserTest extends IntegrationTestCase
 
     private static function form(string $name, string $email, string $role): array
     {
-        return ['full_name' => $name, 'email' => $email, 'role' => $role];
+        return ['full_name' => $name, 'email' => $email, 'role' => $role, 'faculty_id' => 1, 'year_of_study' => 1, 'scope' => [1]];
     }
 
     private static function user(int $id): string

@@ -40,15 +40,15 @@ final class User
     }
 
     /** Sign-up, or a new account made by the Administrator (temporary password). Only the hash of the password is stored (NFR-01). */
-    public static function create(string $fullName, string $email, string $password, string $roleName,
-                                  bool $mustReset = false, ?int $createdBy = null): int
+    public static function create(array $d, string $password, bool $mustReset = false, ?int $createdBy = null): int
     {
         $pdo  = Database::get();
         $stmt = $pdo->prepare(
-            'INSERT INTO users (role_id, full_name, email, password_hash, must_reset_password, created_by)
-             SELECT role_id, ?, ?, ?, ?, ? FROM roles WHERE role_name = ?'
+            'INSERT INTO users (role_id, full_name, email, password_hash, must_reset_password, created_by, faculty_id, year_of_study, specialization)
+             SELECT role_id, ?, ?, ?, ?, ?, ?, ?, ? FROM roles WHERE role_name = ?'
         );
-        $stmt->execute([$fullName, $email, password_hash($password, PASSWORD_DEFAULT), (int) $mustReset, $createdBy, $roleName]);
+        $stmt->execute([$d['full_name'], $d['email'], password_hash($password, PASSWORD_DEFAULT), (int) $mustReset, $createdBy,
+                        $d['faculty_id'], $d['year_of_study'], $d['specialization'], $d['role']]);
         return (int) $pdo->lastInsertId();
     }
 
@@ -80,9 +80,15 @@ final class User
         $stmt = Database::get()->prepare(
             "SELECT * FROM (
                 SELECT u.user_id, u.full_name, u.email, u.is_active, r.role_name,
+                       u.faculty_id, f.name AS faculty, u.year_of_study, u.specialization,
+                       (SELECT GROUP_CONCAT(tc.category_id) FROM technician_categories tc WHERE tc.user_id = u.user_id) AS scope_ids,
+                       (SELECT GROUP_CONCAT(c.name ORDER BY c.name SEPARATOR ', ') FROM technician_categories tc
+                          JOIN equipment_categories c ON c.category_id = tc.category_id WHERE tc.user_id = u.user_id) AS scope_names,
+                       (SELECT GROUP_CONCAT(eo.equipment_id) FROM equipment_owners eo WHERE eo.user_id = u.user_id) AS owned_ids,
                        CASE WHEN NOT u.is_active THEN 'DEACTIVATED' WHEN u.must_reset_password THEN 'MUST_RESET' ELSE 'ACTIVE' END AS state,
                        (SELECT COUNT(*) FROM reservations WHERE reservations.user_id = u.user_id AND " . Reservation::UPCOMING . ") AS upcoming_bookings
-                  FROM users u JOIN roles r ON r.role_id = u.role_id) AS list
+                  FROM users u JOIN roles r ON r.role_id = u.role_id
+                  LEFT JOIN faculties f ON f.faculty_id = u.faculty_id) AS list
               WHERE (? = '' OR full_name LIKE ? OR email LIKE ?) AND (? = '' OR role_name = ?) AND (? = '' OR state = ?)
               ORDER BY is_active DESC, full_name, user_id"
         );
@@ -93,8 +99,10 @@ final class User
     public static function findWithRole(int $id): ?array
     {
         $stmt = Database::get()->prepare(
-            'SELECT u.user_id, u.full_name, u.email, u.is_active, u.must_reset_password, r.role_name
-               FROM users u JOIN roles r ON r.role_id = u.role_id WHERE u.user_id = ?'
+            'SELECT u.user_id, u.full_name, u.email, u.is_active, u.must_reset_password, r.role_name,
+                    f.name AS faculty, u.year_of_study, u.specialization
+               FROM users u JOIN roles r ON r.role_id = u.role_id LEFT JOIN faculties f ON f.faculty_id = u.faculty_id
+              WHERE u.user_id = ?'
         );
         $stmt->execute([$id]);
         return $stmt->fetch() ?: null;
@@ -103,9 +111,10 @@ final class User
     public static function update(int $id, array $d): void
     {
         $stmt = Database::get()->prepare(
-            'UPDATE users SET full_name = ?, email = ?, role_id = (SELECT role_id FROM roles WHERE role_name = ?) WHERE user_id = ?'
+            'UPDATE users SET full_name = ?, email = ?, role_id = (SELECT role_id FROM roles WHERE role_name = ?),
+                    faculty_id = ?, year_of_study = ?, specialization = ? WHERE user_id = ?'
         );
-        $stmt->execute([$d['full_name'], $d['email'], $d['role'], $id]);
+        $stmt->execute([$d['full_name'], $d['email'], $d['role'], $d['faculty_id'], $d['year_of_study'], $d['specialization'], $id]);
     }
 
     public static function setActive(int $id, bool $active): void

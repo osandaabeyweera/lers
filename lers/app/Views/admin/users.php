@@ -6,6 +6,7 @@ use App\Models\User;
  * @var array  $users         User::search()
  * @var string $q  @var string $role  @var string $status   the filters
  * @var ?array $tempPassword  name + password to show once, after creating a user or a reset
+ * @var array  $faculties  @var array $categories  id => name      @var array $equipment  Equipment::active()
  * @var ?int   $editingId     null = "New user" form   @var array $form  @var array $errors  field => message
  */
 $isEdit  = $editingId !== null;
@@ -69,23 +70,33 @@ $pills   = [
             $edit = ['label' => 'Edit', 'icon' => 'bi-pencil-square', 'attrs' => [
                 'data-bs-toggle' => 'offcanvas', 'data-bs-target' => '#userPanel', 'data-item' => json_encode([
                     'action' => url("/admin/users/$id"), 'full_name' => $u['full_name'], 'email' => $u['email'], 'role' => $u['role_name'], 'self' => $self,
+                    'faculty_id' => $u['faculty_id'], 'year_of_study' => $u['year_of_study'], 'specialization' => $u['specialization'],
+                    'scope' => explode(',', (string) $u['scope_ids']), 'owns' => explode(',', (string) $u['owned_ids']),
                 ]),
             ]];
+            $labUser = in_array($u['role_name'], Auth::LAB_USER_ROLES, true);
+            $viewLink = $labUser ? [['label' => 'View qualifications', 'icon' => 'bi-patch-check', 'href' => url("/admin/users/$id/qualifications")]] : [];
+            $owned   = $u['owned_ids'] === null ? 0 : substr_count($u['owned_ids'], ',') + 1;
+            $details = match (true) {
+                $labUser                         => profile_text($u) ?: 'No academic profile yet',
+                $u['role_name'] === 'TECHNICIAN' => ($u['scope_names'] ?? 'No scope yet') . ($owned ? " · owns $owned" : ''),
+                default                          => '',
+            };
             $actions = match (true) {
                 $self                 => [$edit],
                 (bool) $u['is_active'] => [
-                    $edit,
+                    $edit, ...$viewLink,
                     ['label' => 'Reset password', 'icon' => 'bi-key', 'attrs' => $confirm('reset')],
                     'divider',
                     ['label' => 'Deactivate', 'icon' => 'bi-person-dash', 'danger' => true, 'attrs' => $confirm('deactivate')],
                 ],
-                default => [['label' => 'Reactivate', 'icon' => 'bi-person-check', 'form' => "reactivate-$id"]],
+                default => [...$viewLink, ['label' => 'Reactivate', 'icon' => 'bi-person-check', 'form' => "reactivate-$id"]],
             };
           ?>
           <tr>
             <td<?= $muted ?>><?= e($u['full_name']) ?><?= $self ? ' <span class="text-body-secondary small">(you)</span>' : '' ?></td>
             <td<?= $muted ?>><?= e($u['email']) ?></td>
-            <td<?= $muted ?>><?= e(User::ROLES[$u['role_name']]) ?></td>
+            <td<?= $muted ?>><?= e(User::ROLES[$u['role_name']]) ?><?php if ($details !== ''): ?><div class="small text-body-secondary"><?= e($details) ?></div><?php endif; ?></td>
             <td class="col-fit"><span class="status <?= $class ?>"><i class="bi <?= $icon ?>" aria-hidden="true"></i><?= $label ?></span></td>
             <td class="text-end text-nowrap">
               <?php if (!$u['is_active']): ?><form id="reactivate-<?= $id ?>" method="post" action="<?= url("/admin/users/$id/reactivate") ?>"><?= Csrf::field() ?></form><?php endif; ?>
@@ -121,6 +132,34 @@ $pills   = [
       <?= $message('role') ?>
       <div class="form-text" data-for="self"<?= $editingId === Auth::id() ? '' : ' hidden' ?>>You can't change your own role.</div>
       <div class="form-text" data-for="edit"<?= $isEdit && $editingId !== Auth::id() ? '' : ' hidden' ?>>Changing a Researcher or Student to a staff role cancels their upcoming bookings.</div></div>
+
+    <?php require APP_ROOT . '/app/Views/partials/profile-fields.php'; ?>
+
+    <!-- Technician scope (FR-47) and ownership (FR-48) -->
+    <div class="mb-3" data-for-roles="TECHNICIAN"<?= $form['role'] === 'TECHNICIAN' ? '' : ' hidden' ?>>
+      <fieldset class="mb-3">
+        <legend class="form-label req fs-6">Equipment categories</legend>
+        <p class="small text-body-secondary mb-2">The Technician sets the status of this equipment and grants qualifications for it.</p>
+        <div class="row row-cols-2 g-1">
+          <?php foreach ($categories as $id => $name): ?>
+            <div class="col"><div class="form-check">
+              <input class="form-check-input" type="checkbox" name="scope[]" value="<?= $id ?>" id="scope-<?= $id ?>"<?= in_array($id, $form['scope'], true) ? ' checked' : '' ?>>
+              <label class="form-check-label" for="scope-<?= $id ?>"><?= e($name) ?></label></div></div>
+          <?php endforeach; ?>
+        </div>
+        <?php if (isset($errors['scope'])): ?><div class="invalid-feedback d-block"><?= e($errors['scope']) ?></div><?php endif; ?>
+      </fieldset>
+      <fieldset>
+        <legend class="form-label fs-6">Owned equipment <span class="text-body-secondary">(optional)</span></legend>
+        <p class="small text-body-secondary mb-2">Only owners decide users' requests for an item.</p>
+        <?php foreach ($equipment as $eq): $eqId = $eq['equipment_id']; ?>
+          <div class="form-check" data-category="<?= $eq['category_id'] ?>">
+            <input class="form-check-input" type="checkbox" name="owns[]" value="<?= $eqId ?>" id="own-<?= $eqId ?>"<?= in_array($eqId, $form['owns'], true) ? ' checked' : '' ?>>
+            <label class="form-check-label" for="own-<?= $eqId ?>"><?= e($eq['name'] . ' ' . $eq['asset_tag']) ?></label></div>
+        <?php endforeach; ?>
+        <p class="small text-body-secondary mb-0" id="noOwnable">There is no equipment in the chosen categories.</p>
+      </fieldset>
+    </div>
     <p class="small text-body-secondary mb-0" data-for="new"<?= $isEdit ? ' hidden' : '' ?>>The system creates a temporary password and shows it to you after you save.</p>
   </div>
   <div class="offcanvas-footer d-flex gap-2">
@@ -164,6 +203,19 @@ $pills   = [
     });
   });
 
+  // Only equipment in the chosen categories can be owned (BR-13)
+  function showOwnable() {
+    const scope = [...document.querySelectorAll('[name="scope[]"]:checked')].map(c => c.value);
+    let shown = 0;
+    document.querySelectorAll('#userPanel [data-category]').forEach(function (row) {
+      row.hidden = !scope.includes(row.dataset.category);
+      if (row.hidden) row.querySelector('input').checked = false; else shown++;
+    });
+    document.getElementById('noOwnable').hidden = shown > 0;
+  }
+  document.querySelectorAll('[name="scope[]"]').forEach(c => c.addEventListener('change', showOwnable));
+  showOwnable();
+
   // One form for New and Edit: fill it for the button that opened it
   document.getElementById('userPanel').addEventListener('show.bs.offcanvas', function (event) {
     if (!event.relatedTarget) return;          // opened after an error: keep the values and messages
@@ -176,6 +228,10 @@ $pills   = [
     f['email'].value     = item ? item.email : '';
     f['role'].value      = item ? item.role : '';
     f['role'].disabled   = !!item && item.self;
+    ['faculty_id', 'year_of_study', 'specialization'].forEach(n => f[n].value = item && item[n] ? item[n] : '');
+    ['scope', 'owns'].forEach(n => this.querySelectorAll('[name="' + n + '[]"]').forEach(c => c.checked = !!item && item[n].includes(c.value)));
+    showOwnable();
+    showRoleSections(this);
     this.querySelector('[data-for="self"]').hidden = !(item && item.self);
     this.querySelector('[data-for="edit"]').hidden = !item || item.self;
     this.querySelector('[data-for="new"]').hidden  = !!item;

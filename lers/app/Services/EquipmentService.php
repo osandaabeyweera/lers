@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Models\Equipment;
+use App\Models\TechnicianScope;
 use PDO;
 
 /**
@@ -12,6 +14,15 @@ use PDO;
  */
 final class EquipmentService
 {
+    /** Save the Administrator's changes. A Technician can't own an item that moved out of their scope (BR-13). */
+    public static function update(int $equipmentId, array $data): void
+    {
+        Database::transaction(function () use ($equipmentId, $data): void {
+            Equipment::update($equipmentId, $data);
+            TechnicianScope::equipmentMoved($equipmentId);
+        });
+    }
+
     /**
      * The Administrator's "delete": the row stays, marked RETIRED, so history and reports stay complete (BR-10).
      * @return int how many reservations were cancelled
@@ -47,6 +58,9 @@ final class EquipmentService
             if ($from === false) {
                 throw new BookingException('That equipment does not exist.');
             }
+            if ($to !== 'RETIRED') {   // Technicians change the status, only the Administrator retires
+                QualificationService::checkScope($byUserId, $equipmentId);
+            }
             if ($from === $to) {
                 throw new BookingException('This equipment is already ' . self::label($to) . '.');
             }
@@ -55,6 +69,9 @@ final class EquipmentService
             }
 
             $pdo->prepare('UPDATE equipment SET status = ? WHERE equipment_id = ?')->execute([$to, $equipmentId]);
+            if ($to === 'RETIRED') {
+                RequestService::cancelPending($pdo, $byUserId, 'Equipment retired', $equipmentId);   // BR-16
+            }
             return $cancelReason === null ? 0 : ReservationService::cancelUpcoming($pdo, $byUserId, $cancelReason, $equipmentId);
         });
     }

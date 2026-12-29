@@ -7,7 +7,7 @@ that continue the Chapter 01 numbering (last baseline IDs: FR-40, BR-11, UC-15, 
 | CR | Title | Status |
 |----|-------|--------|
 | CR-01 | Self-registration for Lab Users | Implemented (interim) |
-| CR-02 | Default access, equipment requests, technician scope and ownership | Planned – UI previews only |
+| CR-02 | Default access, equipment requests, technician scope and ownership | Implemented |
 | CR-03 | Researcher priority on high-demand equipment | Implemented |
 
 ---
@@ -99,7 +99,7 @@ In practice:
 | Request equipment access | — | — | ✓ | ✓ |
 | Approve / reject qualification requests | — | ✓ *owner only* | — | — |
 
-### Proposed data model changes
+### Data model changes
 
 | Change | Purpose |
 |--------|---------|
@@ -107,23 +107,27 @@ In practice:
 | `users` + `faculty_id` FK, `year_of_study` TINYINT NULL, `specialization` VARCHAR(100) NULL, `defaults_applied_at` DATETIME NULL | FR-41, FR-43, BR-15 |
 | New `equipment_categories` (category_id, name); `equipment.category` becomes `category_id` FK | FR-47 needs categories as real records, not free text |
 | New `default_access_rules` (rule_id, faculty_id, role_id NULL, year_of_study NULL, specialization NULL, is_active, created_by, created_at) and `default_access_rule_equipment` (rule_id, equipment_id) | FR-42 |
-| New `qualification_requests` (request_id, user_id, equipment_id, reason, status ENUM('PENDING','APPROVED','REJECTED','CANCELLED'), decided_by, decided_at, rejection_reason, created_at) with a generated `open_key` UNIQUE on (user_id, equipment_id, open_key) | FR-44 – FR-46, BR-14 (same pattern as `qualifications.active_key`) |
+| New `qualification_requests` (request_id, user_id, equipment_id, reason, status ENUM('PENDING','APPROVED','REJECTED','CANCELLED'), decided_by, decided_at, rejection_reason, cancel_reason, created_at) with a generated `open_key` UNIQUE on (user_id, equipment_id, open_key) | FR-44 – FR-46, BR-14 (same pattern as `qualifications.active_key`) |
 | New `technician_categories` (user_id, category_id) | FR-47 |
 | New `equipment_owners` (equipment_id, user_id, assigned_by, assigned_at) | FR-48, BR-13 |
 | `qualifications` + `source` ENUM('MANUAL','DEFAULT_RULE','REQUEST'), `request_id` NULL; `granted_by` becomes NULL-able for system grants | FR-43, FR-46 |
 
-### Open questions
+### Open questions, and what the system does now
 
-1. **Equipment with no owner:** where does a request go? The proposal here is that it is shown to the Administrator as "no owner", who then assigns one (FR-49).
-2. **Profile changes:** if a Student moves to the next year, should the new year's default rules be applied? BR-15 currently applies them only once.
-3. **Researchers' "year":** Researchers have no year of study. Should rules use programme level (MPhil / PhD / staff) instead?
-4. **Removing a rule:** should qualifications already granted by it stay (current proposal) or be revoked?
-5. **Notification:** should Technicians see a count badge in the sidebar for new requests?
+1. **Equipment with no owner:** where does a request go? It waits. The Administrator's equipment list shows "No owner" with the number of waiting requests, and the Administrator then assigns an owner (FR-49).
+2. **Profile changes:** if a Student moves to the next year, should the new year's default rules be applied? No: BR-15 applies them only once. The user requests anything else they need.
+3. **Researchers' "year":** Researchers have no year of study. Should rules use programme level (MPhil / PhD / staff) instead? Not built: rules for Researchers use faculty and specialization.
+4. **Removing a rule:** should qualifications already granted by it stay or be revoked? They stay. Rules are deactivated, not deleted.
+5. **Notification:** should Technicians see a count badge in the sidebar for new requests? The count is on the dashboard card, not in the sidebar.
 
 ### Planning
 
-The UI for CR-02 is in the system now as **previews with sample data**. The back end belongs with
-qualification gating in **Chapter 06** of the work plan, because it changes how qualifications are granted.
+CR-02 is built, and the earlier previews with sample data are gone. A new installation gets the tables from `database/schema.sql`.
+An existing `lers` database needs `database/update-cr02.sql` once, run as root after a backup. It keeps the data:
+
+- Technicians who already exist get every category as their scope, and own nothing until the Administrator sets it.
+- Accounts that have signed in before don't get default access. Lab Users have no faculty until the Administrator edits their account.
+- An account without a faculty gets its default access at the first sign-in after the faculty is filled in, if it never got it before.
 
 ---
 

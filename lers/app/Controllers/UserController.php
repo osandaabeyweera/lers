@@ -5,6 +5,9 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\View;
+use App\Models\Equipment;
+use App\Models\Lookup;
+use App\Models\Qualification;
 use App\Models\User;
 use App\Services\BookingException;
 use App\Services\LifecycleSweeper;
@@ -15,7 +18,8 @@ use PDOException;
 /** User accounts, for the Administrator (FR-07, FR-08, FR-12). */
 final class UserController
 {
-    private const EMPTY_FORM = ['full_name' => '', 'email' => '', 'role' => ''];
+    private const EMPTY_FORM = ['full_name' => '', 'email' => '', 'role' => '', 'faculty_id' => null, 'year_of_study' => null,
+                                'specialization' => null, 'scope' => [], 'owns' => []];
 
     public function index(): void
     {
@@ -87,6 +91,17 @@ final class UserController
         });
     }
 
+    /** A Researcher's or Student's qualifications, to look at only: Technicians change them. */
+    public function qualifications(int $id): void
+    {
+        Auth::requireRole('ADMIN');
+        $user = User::findWithRole($id) ?? not_found();
+        View::render('admin/user-qualifications', [
+            'title' => 'Qualifications', 'user' => $user,
+            'qualifications' => Qualification::activeForUser($id), 'history' => Qualification::revokedForUser($id),
+        ]);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private function act(int $id, callable $action): void
@@ -111,7 +126,8 @@ final class UserController
     /** $ownRole: Administrators can't change their own role, so the form doesn't send it. */
     private function validate(?int $id, ?string $ownRole = null): array
     {
-        [$data, $errors] = Validation::user($ownRole === null ? $_POST : ['role' => $ownRole] + $_POST);
+        [$data, $errors] = Validation::user($ownRole === null ? $_POST : ['role' => $ownRole] + $_POST,
+            array_keys(Lookup::faculties()), array_keys(Lookup::categories()), array_column(Equipment::active(), 'equipment_id'));
         if (!isset($errors['email']) && User::emailExists($data['email'], $id)) {
             $errors['email'] = 'An account with this email already exists.';
         }
@@ -143,6 +159,7 @@ final class UserController
             'users'  => User::search($q, $role, $status),
             'q'      => $q, 'role' => $role, 'status' => $status,
             'tempPassword' => $tempPassword,
+            'faculties' => Lookup::faculties(), 'categories' => Lookup::categories(), 'equipment' => Equipment::active(),
             'editingId' => $editingId, 'form' => $form, 'errors' => $errors,
         ]);
     }

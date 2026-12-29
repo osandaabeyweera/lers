@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\View;
 use App\Models\Equipment;
+use App\Models\Lookup;
 use App\Models\Reservation;
 use App\Services\Availability;
 use App\Services\LifecycleSweeper;
@@ -26,7 +27,7 @@ final class CalendarController
         LifecycleSweeper::run();
 
         $category = (string) ($_GET['category'] ?? '');
-        $category = in_array($category, EQUIPMENT_CATEGORIES, true) ? $category : '';
+        $category = in_array($category, Lookup::categories(), true) ? $category : '';
         $q        = trim((string) ($_GET['q'] ?? ''));
         $date     = self::date((string) ($_GET['date'] ?? ''));
         $labUser  = Auth::isLabUser();
@@ -40,7 +41,7 @@ final class CalendarController
             // shown but disabled, with the reason (FR-18)
             $eq['blocked'] = match (true) {
                 $eq['status'] === 'MAINTENANCE' => 'Under maintenance',
-                $labUser && !$eq['qualified']   => 'Qualification required. Contact a Technician.',
+                $labUser && !$eq['qualified']   => 'Qualification required. Request it in My Qualifications.',
                 default                         => null,
             };
             $eq['slots'] = Availability::slots($blocking[$eq['equipment_id']] ?? [], $date, time(), Auth::id(),
@@ -49,7 +50,7 @@ final class CalendarController
         }
 
         View::render('calendar/index', [
-            'title' => 'Availability', 'date' => $date, 'category' => $category, 'q' => $q,
+            'title' => 'Availability', 'date' => $date, 'category' => $category, 'categories' => Lookup::categories(), 'q' => $q,
             'rows'  => $rows, 'canBook' => $labUser,
             'hold'  => $labUser ? Reservation::liveHold(Auth::id()) : null,
         ]);

@@ -1,6 +1,6 @@
 <?php
 use App\Core\Csrf;
-/** @var array $old  @var array $errors */
+/** @var array $form  @var array $errors  @var array $faculties  id => name */
 
 // Small helpers for this form: add "is-invalid" and show the error under a field.
 $invalid = fn (string $field): string => isset($errors[$field]) ? ' is-invalid' : '';
@@ -17,24 +17,25 @@ $message = fn (string $field): string => isset($errors[$field])
       <div class="mb-3">
         <label for="full_name" class="form-label req">Full name</label>
         <input type="text" class="form-control<?= $invalid('full_name') ?>" id="full_name" name="full_name"
-               maxlength="100" value="<?= e($old['full_name'] ?? '') ?>" autocomplete="name" required autofocus>
+               maxlength="100" value="<?= e($form['full_name'] ?? '') ?>" autocomplete="name" required autofocus>
         <?= $message('full_name') ?>
       </div>
       <div class="mb-3">
         <label for="email" class="form-label req">Email</label>
         <input type="email" class="form-control<?= $invalid('email') ?>" id="email" name="email"
-               maxlength="150" value="<?= e($old['email'] ?? '') ?>" placeholder="name@university.lk" autocomplete="username" required>
+               maxlength="150" value="<?= e($form['email'] ?? '') ?>" placeholder="name@university.lk" autocomplete="username" required>
         <?= $message('email') ?>
       </div>
       <div class="mb-3">
         <label for="role" class="form-label req">I am a</label>
         <select class="form-select<?= $invalid('role') ?>" id="role" name="role" required>
           <option value="">Choose…</option>
-          <option value="STUDENT"<?= ($old['role'] ?? '') === 'STUDENT' ? ' selected' : '' ?>>Student</option>
-          <option value="RESEARCHER"<?= ($old['role'] ?? '') === 'RESEARCHER' ? ' selected' : '' ?>>Researcher</option>
+          <option value="STUDENT"<?= ($form['role'] ?? '') === 'STUDENT' ? ' selected' : '' ?>>Student</option>
+          <option value="RESEARCHER"<?= ($form['role'] ?? '') === 'RESEARCHER' ? ' selected' : '' ?>>Researcher</option>
         </select>
         <?= $message('role') ?>
       </div>
+      <?php require APP_ROOT . '/app/Views/partials/profile-fields.php'; ?>
       <div class="mb-3">
         <label for="password" class="form-label req">Password</label>
         <input type="password" class="form-control<?= $invalid('password') ?>" id="password" name="password"

@@ -44,7 +44,7 @@ $day  = strtotime($date);
       <label for="cat" class="form-label small fw-semibold">Category</label>
       <select id="cat" name="category" class="form-select">
         <option value="">All categories</option>
-        <?php foreach (EQUIPMENT_CATEGORIES as $c): ?><option<?= $c === $category ? ' selected' : '' ?>><?= e($c) ?></option><?php endforeach; ?>
+        <?php foreach ($categories as $c): ?><option<?= $c === $category ? ' selected' : '' ?>><?= e($c) ?></option><?php endforeach; ?>
       </select>
     </div>
     <div class="col-sm-8 col-md-4">

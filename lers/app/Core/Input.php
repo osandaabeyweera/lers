@@ -10,9 +10,14 @@ namespace App\Core;
  */
 final class Input
 {
+    /** Groups of checkboxes: the only form fields that may be sent as a list. App\Validation reads them with ids(). */
+    private const LIST_FIELDS = ['scope' => 1, 'owns' => 1, 'equipment' => 1];
+
     public static function verify(): void
     {
-        if (!self::isText($_POST, false) || !self::isText($_GET, true)) {
+        if (!self::isText(array_diff_key($_POST, self::LIST_FIELDS), false)
+            || !self::isText(array_intersect_key($_POST, self::LIST_FIELDS), true)
+            || !self::isText($_GET, true)) {
             http_response_code(400);
             View::render('errors/400', ['title' => 'Request not understood']);
             exit;

@@ -6,7 +6,9 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Logger;
 use App\Core\View;
+use App\Models\Lookup;
 use App\Models\User;
+use App\Services\DefaultAccessService;
 use App\Validation;
 use PDOException;
 
@@ -67,8 +69,21 @@ final class AuthController
         User::recordSuccessfulLogin($userId);
         Auth::login($user);
         Logger::event('LOGIN', $userId);
+        if (Auth::isLabUser() && $user['defaults_applied_at'] === null) {
+            $this->giveDefaultAccess($userId);
+        }
         flash('success', 'Welcome back, ' . $user['full_name'] . '.');
         redirect('/dashboard');
+    }
+
+    /** First sign-in (FR-43). A database problem must not stop the sign-in: it is tried again next time. */
+    private function giveDefaultAccess(int $userId): void
+    {
+        try {
+            $_SESSION['default_access'] = DefaultAccessService::applyAtSignIn($userId);   // shown once on the dashboard
+        } catch (PDOException $e) {
+            Logger::error($e);
+        }
     }
 
     // ---------------------------------------------------------------- sign-up
@@ -78,20 +93,20 @@ final class AuthController
         if (Auth::check()) {
             redirect('/dashboard');
         }
-        View::render('auth/signup', ['title' => 'Create account', 'old' => [], 'errors' => []], 'auth');
+        View::render('auth/signup', ['title' => 'Create account', 'form' => [], 'errors' => [], 'faculties' => Lookup::faculties()], 'auth');
     }
 
     public function signup(): void
     {
         // ---- server-side validation (never trust the browser alone); format rules in App\Validation ----
-        [$old, $errors] = Validation::signup($_POST);
+        [$old, $errors] = Validation::signup($_POST, array_keys($faculties = Lookup::faculties()));
         $password = (string) ($_POST['password'] ?? '');
         if (!isset($errors['email']) && User::emailExists($old['email'])) {
             $errors['email'] = 'An account with this email already exists.';
         }
         if ($errors === []) {
             try {
-                User::create($old['full_name'], $old['email'], $password, $old['role']);
+                User::create($old, $password);
                 flash('success', 'Account created. You can sign in now.');
                 redirect('/login');
             } catch (PDOException $e) {
@@ -103,7 +118,7 @@ final class AuthController
         }
 
         http_response_code(422);
-        View::render('auth/signup', ['title' => 'Create account', 'old' => $old, 'errors' => $errors], 'auth');
+        View::render('auth/signup', ['title' => 'Create account', 'form' => $old, 'errors' => $errors, 'faculties' => $faculties], 'auth');
     }
 
     // ----------------------------------------------------------------- logout

@@ -23,14 +23,14 @@ echo "Tables:\n";
 $tables = $pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME")
               ->fetchAll(PDO::FETCH_COLUMN);
 foreach ($tables as $t) {
-    printf("  %-16s %3d rows\n", $t, $pdo->query("SELECT COUNT(*) FROM `$t`")->fetchColumn());
+    printf("  %-29s %3d rows\n", $t, $pdo->query("SELECT COUNT(*) FROM `$t`")->fetchColumn());
 }
 
 // Each statement below breaks one rule; the test passes when MySQL refuses it.
 $mustFail = [
     'end_time before start_time (CHECK)'   => "INSERT INTO reservations (user_id, equipment_id, start_time, end_time) VALUES (3, 1, '2030-01-01 10:00', '2030-01-01 09:00')",
-    'duplicate asset_tag (UNIQUE)'         => "INSERT INTO equipment (asset_tag, name, category, location) VALUES ('SP-01', 'x', 'Imaging', 'x')",
-    'unknown equipment status (ENUM)'      => "INSERT INTO equipment (asset_tag, name, category, location, status) VALUES ('ZZ-99', 'x', 'Imaging', 'x', 'BROKEN')",
+    'duplicate asset_tag (UNIQUE)'         => "INSERT INTO equipment (asset_tag, name, category_id, location) VALUES ('SP-01', 'x', 1, 'x')",
+    'unknown equipment status (ENUM)'      => "INSERT INTO equipment (asset_tag, name, category_id, location, status) VALUES ('ZZ-99', 'x', 1, 'x', 'BROKEN')",
     'booking for a missing user (FK)'      => "INSERT INTO reservations (user_id, equipment_id, start_time, end_time) VALUES (999, 1, '2030-01-01 09:00', '2030-01-01 10:00')",
     'second active qualification (UNIQUE)' => "INSERT INTO qualifications (user_id, equipment_id, granted_by) VALUES (3, 1, 2)",
     'hard delete of a user with history'   => "DELETE FROM users WHERE user_id = 3",

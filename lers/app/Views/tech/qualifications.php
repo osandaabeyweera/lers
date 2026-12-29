@@ -2,7 +2,7 @@
 /**
  * @var array      $labUsers  active Researchers and Students
  * @var array|null $labUser   the selected one
- * @var string     $category
+ * @var string     $category    @var array $categories  the Technician's scope, id => name
  * @var array      $rows      Qualification::overviewForUser()
  * @var array      $history   Qualification::revokedForUser()
  */
@@ -18,7 +18,8 @@ $hidden = $labUser === null ? '' : Csrf::field()
     . '<input type="hidden" name="user_id" value="' . (int) $labUser['user_id'] . '">'
     . '<input type="hidden" name="category" value="' . e($category) . '">';
 ?>
-<h1 class="h3 page-title mb-3">Qualifications</h1>
+<h1 class="h3 page-title mb-1">Qualifications</h1>
+<p class="small text-body-secondary mb-3">Your scope: <?= e(implode(', ', $categories) ?: 'not set yet. Ask the Administrator to choose your equipment categories.') ?></p>
 <form class="card card-body shadow-sm mb-3" method="get" action="<?= url('/tech/qualifications') ?>">
   <div class="row g-2 align-items-end">
     <div class="col-md-5">
@@ -33,8 +34,8 @@ $hidden = $labUser === null ? '' : Csrf::field()
     <div class="col-md-4">
       <label for="cat" class="form-label small fw-semibold">Equipment category</label>
       <select id="cat" name="category" class="form-select">
-        <option value="">All categories</option>
-        <?php foreach (EQUIPMENT_CATEGORIES as $c): ?><option<?= $c === $category ? ' selected' : '' ?>><?= e($c) ?></option><?php endforeach; ?>
+        <option value="">All my categories</option>
+        <?php foreach ($categories as $c): ?><option<?= $c === $category ? ' selected' : '' ?>><?= e($c) ?></option><?php endforeach; ?>
       </select>
     </div>
     <div class="col-md-3 d-grid"><button class="btn btn-outline-primary" type="submit">Show</button></div>
@@ -44,7 +45,7 @@ $hidden = $labUser === null ? '' : Csrf::field()
 <?php if ($labUser === null): ?>
   <p class="text-body-secondary">Select a user to see what they are qualified for.</p>
 <?php elseif ($rows === []): ?>
-  <p class="text-body-secondary">There is no equipment in this category.</p>
+  <p class="text-body-secondary">There is no equipment to show.</p>
 <?php else: ?>
   <div class="card shadow-sm">
     <div class="table-responsive">

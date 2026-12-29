@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Models\TechnicianScope;
 use App\Models\User;
 use PDO;
 
@@ -21,11 +22,13 @@ final class QualificationService
             if ($status === null || $status === 'RETIRED') {
                 throw new BookingException('This equipment is not in use any more, so nobody can be qualified for it.');
             }
+            self::checkScope($technicianId, $equipmentId);
             if (self::activeId($pdo, $userId, $equipmentId) !== null) {
                 throw new BookingException('This user is already qualified for this equipment.');
             }
             $pdo->prepare('INSERT INTO qualifications (user_id, equipment_id, granted_by) VALUES (?, ?, ?)')
                 ->execute([$userId, $equipmentId, $technicianId]);
+            RequestService::cancelPending($pdo, $technicianId, 'Qualification added by a Technician', $equipmentId, $userId);
         });
     }
 
@@ -38,6 +41,7 @@ final class QualificationService
     {
         return Database::transaction(function (PDO $pdo) use ($technicianId, $userId, $equipmentId): int {
             self::lockEquipment($pdo, $equipmentId);   // same lock as booking
+            self::checkScope($technicianId, $equipmentId);
             $id = self::activeId($pdo, $userId, $equipmentId)
                 ?? throw new BookingException('This user is not qualified for this equipment, so there is nothing to revoke.');
 
@@ -47,14 +51,23 @@ final class QualificationService
         });
     }
 
-    private static function lockEquipment(PDO $pdo, int $equipmentId): ?string
+    /** BR-12: Technicians act only on equipment in their categories. */
+    public static function checkScope(int $technicianId, int $equipmentId): void
+    {
+        if (!TechnicianScope::covers($technicianId, $equipmentId)) {
+            throw new BookingException('This equipment is outside your scope. The Administrator sets which categories you look after.');
+        }
+    }
+
+    /** @return ?string its status, or null when it does not exist */
+    public static function lockEquipment(PDO $pdo, int $equipmentId): ?string
     {
         $stmt = $pdo->prepare('SELECT status FROM equipment WHERE equipment_id = ? FOR UPDATE');
         $stmt->execute([$equipmentId]);
         return $stmt->fetchColumn() ?: null;
     }
 
-    private static function activeId(PDO $pdo, int $userId, int $equipmentId): ?int
+    public static function activeId(PDO $pdo, int $userId, int $equipmentId): ?int
     {
         $stmt = $pdo->prepare('SELECT qualification_id FROM qualifications WHERE user_id = ? AND equipment_id = ? AND revoked_at IS NULL');
         $stmt->execute([$userId, $equipmentId]);

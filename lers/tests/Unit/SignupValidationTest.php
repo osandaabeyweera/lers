@@ -11,7 +11,7 @@ use Tests\Support\LersTestCase;
 final class SignupValidationTest extends LersTestCase
 {
     private const VALID = [
-        'full_name' => 'Nimal Perera', 'email' => 'nimal@lers.test', 'role' => 'STUDENT',
+        'full_name' => 'Nimal Perera', 'email' => 'nimal@lers.test', 'role' => 'STUDENT', 'faculty_id' => '1', 'year_of_study' => '2',
         'password' => 'labbench26', 'password_confirm' => 'labbench26',
     ];
 
@@ -38,13 +38,13 @@ final class SignupValidationTest extends LersTestCase
     public function testSignupRules(array $change, string $input, array $expected): void
     {
         [$id, $title] = explode(' ', $this->dataName(), 2);
-        [, $errors] = Validation::signup($change + self::VALID);
+        [, $errors] = Validation::signup($change + self::VALID, [1, 2]);
         $this->check($id, $title, $input, $expected, $errors);
     }
 
     public function testEmailIsTrimmedAndLowerCased(): void
     {
-        [$data] = Validation::signup(['email' => '  Nimal@LERS.test '] + self::VALID);
+        [$data] = Validation::signup(['email' => '  Nimal@LERS.test '] + self::VALID, [1, 2]);
         $this->check('UT-12', 'Email is trimmed and lower-cased', 'email "  Nimal@LERS.test "', 'nimal@lers.test', $data['email']);
     }
 }

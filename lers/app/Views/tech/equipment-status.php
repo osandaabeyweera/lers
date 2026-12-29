@@ -1,13 +1,15 @@
 <?php
-/** @var array $items  Equipment::search(), without retired items */
+/** @var array $items  the active equipment in the Technician's scope  @var array $categories  that scope, id => name */
 use App\Core\Csrf;
 ?>
-<h1 class="h3 page-title mb-3">Equipment status</h1>
+<h1 class="h3 page-title mb-1">Equipment status</h1>
+<p class="small text-body-secondary mb-3">Your scope: <?= e(implode(', ', $categories) ?: 'not set yet. Ask the Administrator to choose your equipment categories.') ?></p>
 <div class="card shadow-sm">
   <div class="table-responsive">
     <table class="table align-middle mb-0">
       <thead><tr><th>Equipment</th><th>Location</th><th>Status</th><th>Upcoming bookings</th><th class="text-end">Actions</th></tr></thead>
       <tbody>
+        <?php if ($items === []): ?><tr><td colspan="5" class="text-center text-body-secondary py-4">There is no equipment in your scope.</td></tr><?php endif; ?>
         <?php foreach ($items as $item): ?>
           <?php $id = (int) $item['equipment_id']; $available = $item['status'] === 'AVAILABLE'; ?>
           <tr>

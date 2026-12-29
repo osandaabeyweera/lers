@@ -7,6 +7,7 @@ use App\Core\Auth;
 use App\Core\View;
 use App\Models\Equipment;
 use App\Models\Qualification;
+use App\Models\TechnicianScope;
 use App\Models\User;
 use App\Services\BookingException;
 use App\Services\EquipmentService;
@@ -21,8 +22,9 @@ final class TechnicianController
         Auth::requireRole('TECHNICIAN');
         LifecycleSweeper::run();
 
-        $category = (string) ($_GET['category'] ?? '');
-        if (!in_array($category, EQUIPMENT_CATEGORIES, true)) {
+        $categories = TechnicianScope::categories(Auth::id());   // BR-12
+        $category   = (string) ($_GET['category'] ?? '');
+        if (!in_array($category, $categories, true)) {
             $category = '';
         }
         $labUser = User::findLabUser((int) ($_GET['user_id'] ?? 0));
@@ -31,9 +33,9 @@ final class TechnicianController
             'title'    => 'Qualifications',
             'labUsers' => User::labUsers(),
             'labUser'  => $labUser,
-            'category' => $category,
-            'rows'     => $labUser ? Qualification::overviewForUser((int) $labUser['user_id'], $category) : [],
-            'history'  => $labUser ? Qualification::revokedForUser((int) $labUser['user_id'], $category) : [],
+            'category' => $category, 'categories' => $categories,
+            'rows'     => $labUser ? Qualification::overviewForUser(Auth::id(), (int) $labUser['user_id'], $category) : [],
+            'history'  => $labUser ? Qualification::revokedForUser((int) $labUser['user_id'], Auth::id(), $category) : [],
         ]);
     }
 
@@ -56,9 +58,10 @@ final class TechnicianController
     {
         Auth::requireRole('TECHNICIAN');
         LifecycleSweeper::run();
+        $categories = TechnicianScope::categories(Auth::id());   // BR-12
         View::render('tech/equipment-status', [
-            'title' => 'Equipment Status',
-            'items' => array_filter(Equipment::search(), fn ($e) => $e['status'] !== 'RETIRED'),
+            'title' => 'Equipment Status', 'categories' => $categories,
+            'items' => array_filter(Equipment::active(), fn ($e) => isset($categories[$e['category_id']])),
         ]);
     }
 

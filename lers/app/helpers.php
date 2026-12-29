@@ -97,6 +97,12 @@ function duration_text(int $minutes): string
     return trim(($h ? "$h h" : '') . ($m || !$h ? " $m min" : ''));
 }
 
+/** Academic profile (FR-41): "Science · Year 3 · Biochemistry", with only the parts that are filled in. */
+function profile_text(array $user): string
+{
+    return implode(' · ', array_filter([$user['faculty'], $user['year_of_study'] ? 'Year ' . $user['year_of_study'] : null, $user['specialization']]));
+}
+
 /** " 2 upcoming bookings were cancelled." to add to a message, or nothing when there were none. */
 function cancelled_text(int $count): string
 {

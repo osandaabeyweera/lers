@@ -2,6 +2,7 @@
 use App\Core\Csrf;
 /**
  * @var array  $items      equipment rows for the table
+ * @var array  $categories id => name
  * @var string $q          search text        @var string $status  status filter
  * @var ?int   $editingId  null = "Add" form, a number = "Edit" form for that id
  * @var array  $form       values shown in the form   @var array $errors  field => message
@@ -66,7 +67,9 @@ $badges    = [
           ?>
           <tr<?= (int) $item['equipment_id'] === $editingId ? ' class="table-active"' : '' ?>>
             <td class="fw-semibold text-nowrap"><?= e($item['asset_tag']) ?></td>
-            <td<?= $muted ?>><?= e($item['name']) ?></td>
+            <td<?= $muted ?>><?= e($item['name']) ?>
+              <?php if ($item['owners'] !== null): ?><div class="small text-body-secondary owners">Owner: <?= e($item['owners']) ?></div>
+              <?php elseif (!$retired): ?><div class="small text-danger-emphasis owners"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>No owner<?= $item['pending_requests'] > 0 ? " · waiting requests: {$item['pending_requests']}" : '' ?></div><?php endif; ?></td>
             <td<?= $muted ?>><?= e($item['category']) ?></td>
             <td<?= $muted ?>><?= e($item['location']) ?></td>
             <td class="col-fit"><span class="status <?= $badgeClass ?>"><i class="bi <?= $badgeIcon ?>" aria-hidden="true"></i><?= e(strtolower($item['status'])) ?></span></td>
@@ -103,6 +106,8 @@ $badges    = [
   </div>
 </div>
 
+<p class="small text-body-secondary mt-2">Nobody can decide access requests for equipment without an owner. Set owners on a Technician's account under <a href="<?= url('/admin/users?role=TECHNICIAN') ?>">Users</a>.</p>
+
 <!-- ============== CREATE / UPDATE: form that slides in from the right ============== -->
 <form class="offcanvas offcanvas-end lers-panel" tabindex="-1" id="equipmentPanel" aria-labelledby="equipmentPanelTitle"
       method="post" novalidate data-add-action="<?= url('/admin/equipment') ?>"
@@ -134,7 +139,7 @@ $badges    = [
         <label for="ecat" class="form-label req">Category</label>
         <select class="form-select<?= $invalid('category') ?>" id="ecat" name="category" required>
           <option value="">Select…</option>
-          <?php foreach (EQUIPMENT_CATEGORIES as $cat): ?>
+          <?php foreach ($categories as $cat): ?>
             <option<?= $form['category'] === $cat ? ' selected' : '' ?>><?= e($cat) ?></option>
           <?php endforeach; ?>
         </select>

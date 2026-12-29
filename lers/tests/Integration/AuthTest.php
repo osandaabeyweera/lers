@@ -100,7 +100,7 @@ final class AuthTest extends IntegrationTestCase
     {
         $b = $this->browser();
         $b->get('/signup');
-        $b->post('/signup', ['full_name' => 'Nimal Perera', 'email' => 'Nimal@LERS.test', 'role' => 'STUDENT',
+        $b->post('/signup', ['full_name' => 'Nimal Perera', 'email' => 'Nimal@LERS.test', 'role' => 'STUDENT', 'faculty_id' => 1, 'year_of_study' => 1,
                              'password' => 'labbench26', 'password_confirm' => 'labbench26']);
         $sentTo = $b->location;
         $row = TestApp::db()->query("SELECT r.role_name, u.must_reset_password FROM users u JOIN roles r USING (role_id)
@@ -128,7 +128,7 @@ final class AuthTest extends IntegrationTestCase
     {
         $b = $this->browser();
         $b->get('/signup');
-        $b->post('/signup', ['full_name' => 'Second Student', 'email' => 'STUDENT@LERS.TEST', 'role' => 'STUDENT',
+        $b->post('/signup', ['full_name' => 'Second Student', 'email' => 'STUDENT@LERS.TEST', 'role' => 'STUDENT', 'faculty_id' => 1, 'year_of_study' => 1,
                              'password' => 'labbench26', 'password_confirm' => 'labbench26']);
         $msg = 'An account with this email already exists.';
         $this->check('IT-11', 'Sign-up with an email that is taken, in capitals', 'email "STUDENT@LERS.TEST" (student@lers.test exists)',

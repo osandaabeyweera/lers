@@ -29,6 +29,6 @@ const HOLD_MINUTES = 5;
 const CHECKIN_EARLY_MINUTES = 10;
 const CHECKIN_GRACE_MINUTES = 15;
 
-const EQUIPMENT_CATEGORIES = ['Analytical', 'Electronics', 'Imaging', 'Microscopy', 'Separation', 'Spectroscopy'];
+const STUDY_YEARS = [1, 2, 3, 4];   // FR-41: a Student's year of study
 
 date_default_timezone_set(APP_TIMEZONE);

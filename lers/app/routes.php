@@ -5,13 +5,13 @@
 // =====================================================================
 declare(strict_types=1);
 
+use App\Controllers\AccessRuleController;
 use App\Controllers\ApprovalController;
 use App\Controllers\AuthController;
 use App\Controllers\CalendarController;
 use App\Controllers\DashboardController;
 use App\Controllers\EquipmentController;
 use App\Controllers\PasswordController;
-use App\Controllers\PreviewController;
 use App\Controllers\QualificationController;
 use App\Controllers\ReportController;
 use App\Controllers\ReservationController;
@@ -63,13 +63,26 @@ $router->get('/admin/approvals',                [ApprovalController::class, 'ind
 $router->post('/admin/approvals/{id}/approve',  [ApprovalController::class, 'approve']);
 $router->post('/admin/approvals/{id}/reject',   [ApprovalController::class, 'reject']);
 
-// My Qualifications (Researchers and Students; FR-25, CR-02 request preview)
-$router->get('/qualifications', [QualificationController::class, 'index']);
+// My Qualifications and requests for equipment (Researchers and Students; FR-25, FR-44, UC-16)
+$router->get('/qualifications',                       [QualificationController::class, 'index']);
+$router->post('/qualification-requests',              [QualificationController::class, 'request']);
+$router->post('/qualification-requests/{id}/cancel',  [QualificationController::class, 'cancelRequest']);
+// … and the owning Technician's decision, from the dashboard (FR-45, FR-46, UC-17)
+$router->post('/qualification-requests/{id}/approve', [QualificationController::class, 'approve']);
+$router->post('/qualification-requests/{id}/reject',  [QualificationController::class, 'reject']);
+
+// Default access rules (Administrator only; FR-42, UC-18)
+$router->get('/admin/default-access',                  [AccessRuleController::class, 'index']);
+$router->post('/admin/default-access',                 [AccessRuleController::class, 'store']);
+$router->post('/admin/default-access/{id}',            [AccessRuleController::class, 'update']);
+$router->post('/admin/default-access/{id}/deactivate', [AccessRuleController::class, 'deactivate']);
+$router->post('/admin/default-access/{id}/reactivate', [AccessRuleController::class, 'reactivate']);
 
 // User accounts (Administrator only; FR-07, FR-08, FR-12)
 $router->get('/admin/users',                  [UserController::class, 'index']);
 $router->post('/admin/users',                 [UserController::class, 'store']);
 $router->post('/admin/users/{id}',            [UserController::class, 'update']);
+$router->get('/admin/users/{id}/qualifications', [UserController::class, 'qualifications']);   // read only
 $router->post('/admin/users/{id}/reset',      [UserController::class, 'resetPassword']);
 $router->post('/admin/users/{id}/deactivate', [UserController::class, 'deactivate']);
 $router->post('/admin/users/{id}/reactivate', [UserController::class, 'reactivate']);
@@ -89,6 +102,3 @@ $router->post('/tech/equipment-status/{id}/available',   [TechnicianController::
 // Change password (every role; FR-06) and forced reset (FR-03)
 $router->get('/password',  [PasswordController::class, 'show']);
 $router->post('/password', [PasswordController::class, 'update']);
-
-// Finished Chapter 02 screens whose functions come in later chapters (navigable previews)
-$router->get('/admin/default-access',   [PreviewController::class, 'defaultAccess']);   // CR-02

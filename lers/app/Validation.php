@@ -18,10 +18,19 @@ use DateTime;
  */
 final class Validation
 {
-    /** The Administrator's New / Edit user form (FR-07, FR-08). There is no password field: the system makes one. */
-    public static function user(array $in): array
+    /**
+     * The Administrator's New / Edit user form (FR-07, FR-08). There is no password field: the system makes one.
+     * Researchers and Students have an academic profile (FR-41), Technicians a scope and owned items (FR-47, FR-48).
+     */
+    public static function user(array $in, array $facultyIds, array $categoryIds, array $equipmentIds): array
     {
-        [$data, $errors] = self::person($in);
+        [$data, $errors] = self::person($in, $facultyIds);
+        $technician    = $data['role'] === 'TECHNICIAN';
+        $data['scope'] = $technician ? self::ids($in['scope'] ?? null, $categoryIds) : [];
+        $data['owns']  = $technician ? self::ids($in['owns'] ?? null, $equipmentIds) : [];
+        if ($technician && $data['scope'] === []) {
+            $errors['scope'] = 'Choose at least one category.';
+        }
         if (isset($errors['full_name'])) {
             $errors['full_name'] = 'Enter the full name (2–100 characters).';   // someone else's, not "your"
         }
@@ -31,8 +40,8 @@ final class Validation
         return [$data, $errors];
     }
 
-    /** Name and email, for both the sign-up form and the Administrator's form. The role is only read here. */
-    private static function person(array $in): array
+    /** Name, email and academic profile, for both the sign-up form and the Administrator's form. The role is only read here. */
+    private static function person(array $in, array $facultyIds): array
     {
         $data = [
             'full_name' => trim((string) ($in['full_name'] ?? '')),
@@ -46,13 +55,65 @@ final class Validation
         if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL) || strlen($data['email']) > 150) {
             $errors['email'] = 'Enter a valid email address.';
         }
+
+        $labUser = in_array($data['role'], ['RESEARCHER', 'STUDENT'], true);
+        $student = $data['role'] === 'STUDENT';
+        $data['faculty_id']     = $labUser ? self::oneOf($in['faculty_id'] ?? null, $facultyIds) : null;
+        $data['year_of_study']  = $student ? self::oneOf($in['year_of_study'] ?? null, STUDY_YEARS) : null;
+        $data['specialization'] = $labUser ? (trim((string) ($in['specialization'] ?? '')) ?: null) : null;
+        if ($labUser && $data['faculty_id'] === null) {
+            $errors['faculty_id'] = 'Choose a faculty.';
+        }
+        if ($student && $data['year_of_study'] === null) {
+            $errors['year_of_study'] = 'Choose a year of study.';
+        }
+        if (mb_strlen((string) $data['specialization']) > 100) {
+            $errors['specialization'] = 'Keep the specialization to 100 characters or fewer.';
+        }
         return [$data, $errors];
     }
 
-    /** Sign-up form (FR-02 as amended by CR-01). */
-    public static function signup(array $in): array
+    /** Default access rule (FR-42). An empty role, year or specialization means "everyone". */
+    public static function accessRule(array $in, array $facultyIds, array $equipmentIds): array
     {
-        [$data, $errors] = self::person($in);
+        $role = (string) ($in['role'] ?? '');
+        $data = [
+            'faculty_id'     => self::oneOf($in['faculty_id'] ?? null, $facultyIds),
+            'role'           => in_array($role, ['RESEARCHER', 'STUDENT'], true) ? $role : null,
+            'year_of_study'  => $role === 'RESEARCHER' ? null : self::oneOf($in['year_of_study'] ?? null, STUDY_YEARS),   // only Students have a year
+            'specialization' => trim((string) ($in['specialization'] ?? '')) ?: null,
+            'equipment'      => self::ids($in['equipment'] ?? null, $equipmentIds),
+        ];
+        $errors = [];
+        if ($data['faculty_id'] === null) {
+            $errors['faculty_id'] = 'Choose a faculty.';
+        }
+        if (mb_strlen((string) $data['specialization']) > 100) {
+            $errors['specialization'] = 'Keep the specialization to 100 characters or fewer.';
+        }
+        if ($data['equipment'] === []) {
+            $errors['equipment'] = 'Choose at least one item.';
+        }
+        return [$data, $errors];
+    }
+
+    /** The chosen number if it is one of $allowed, else null. */
+    private static function oneOf(mixed $value, array $allowed): ?int
+    {
+        return is_scalar($value) && ctype_digit((string) $value) && in_array((int) $value, $allowed, true) ? (int) $value : null;
+    }
+
+    /** The numbers from a list of checkboxes that are in $allowed. */
+    private static function ids(mixed $list, array $allowed): array
+    {
+        $ids = array_map(fn ($value): ?int => self::oneOf($value, $allowed), is_array($list) ? $list : []);
+        return array_values(array_unique(array_filter($ids, fn ($id) => $id !== null)));
+    }
+
+    /** Sign-up form (FR-02 as amended by CR-01). */
+    public static function signup(array $in, array $facultyIds): array
+    {
+        [$data, $errors] = self::person($in, $facultyIds);
         $password = (string) ($in['password'] ?? '');
         $confirm  = (string) ($in['password_confirm'] ?? '');
 
@@ -179,6 +240,13 @@ final class Validation
         return [$form, $errors];
     }
 
+    /** Why a Lab User wants access to an item, optional (FR-44). */
+    public static function requestReason(string $reason): array
+    {
+        $reason = trim($reason);
+        return [$reason, mb_strlen($reason) > 255 ? ['reason' => 'Keep the reason to 255 characters or fewer.'] : []];
+    }
+
     /** Purpose of use, optional (FR-22). */
     public static function purpose(string $purpose): array
     {
@@ -211,13 +279,13 @@ final class Validation
         return [$form, $errors];
     }
 
-    /** Rejection message the Administrator writes for the Student (UC-03 3a.3a). */
-    public static function rejectionReason(string $reason): array
+    /** Rejection message for the Student (UC-03 3a.3a), or for the user who asked for equipment (FR-46). */
+    public static function rejectionReason(string $reason, string $reader = 'The Student'): array
     {
         $reason = trim($reason);
         $errors = [];
         if (!mb_check_encoding($reason, 'UTF-8') || mb_strlen($reason) < 5 || mb_strlen($reason) > 255) {
-            $errors['rejection_reason'] = 'Enter a message of 5–255 characters. The Student will see it.';
+            $errors['rejection_reason'] = "Enter a message of 5–255 characters. $reader will see it.";
         }
         return [$reason, $errors];
     }

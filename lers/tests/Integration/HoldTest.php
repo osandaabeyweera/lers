@@ -154,7 +154,7 @@ final class HoldTest extends IntegrationTestCase
             return substr_count($row, 'type="checkbox"') . ' slots' . (preg_match('#cal-blocked[^>]*>([^<]+)<#', $row, $m) ? ', ' . $m[1] : '');
         };
         $this->check('IT-85', "Calendar shows why equipment can't be booked", 'student opens tomorrow: SP-01, CF-01 (not qualified), OS-01 (maintenance)',
-            ['20 slots', '0 slots, Qualification required. Contact a Technician.', '0 slots, Under maintenance'], [$row(1), $row(3), $row(4)]);
+            ['20 slots', '0 slots, Qualification required. Request it in My Qualifications.', '0 slots, Under maintenance'], [$row(1), $row(3), $row(4)]);
     }
 
     #[TestDox('IT-86 Staff can look at the calendar but not hold a slot')]

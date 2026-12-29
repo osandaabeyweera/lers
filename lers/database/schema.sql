@@ -1,7 +1,9 @@
 -- =====================================================================
 -- LERS – Laboratory Equipment Reservation System
 -- Database schema (MySQL 8.0). Follows the Chapter 01 ERD (Figure B.8)
--- plus the failed_logins / locked_until columns added in Chapter 03.
+-- plus the failed_logins / locked_until columns added in Chapter 03 and
+-- CR-02 (docs/requirements-changes.md): profiles, default access, requests,
+-- technician scope and ownership.
 --
 -- Run in MySQL Workbench: File → Open SQL Script → this file → ⚡ (Execute all)
 -- WARNING: it drops and recreates the `lers` database, so all data is lost.
@@ -20,6 +22,19 @@ CREATE TABLE roles (
 );
 
 -- ---------------------------------------------------------------------
+-- faculties, equipment_categories: lookup tables (CR-02)
+-- ---------------------------------------------------------------------
+CREATE TABLE faculties (
+  faculty_id TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name       VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE equipment_categories (
+  category_id TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name        VARCHAR(50) NOT NULL UNIQUE
+);
+
+-- ---------------------------------------------------------------------
 -- users: everyone who can log in
 -- ---------------------------------------------------------------------
 CREATE TABLE users (
@@ -35,8 +50,13 @@ CREATE TABLE users (
   created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   created_by          INT UNSIGNED NULL,
   last_login_at       DATETIME NULL,
+  faculty_id          TINYINT UNSIGNED NULL,            -- academic profile of Researchers and Students (FR-41)
+  year_of_study       TINYINT UNSIGNED NULL,            -- Students only
+  specialization      VARCHAR(100) NULL,
+  defaults_applied_at DATETIME NULL,                    -- default access is given once (BR-15)
   CONSTRAINT fk_users_role       FOREIGN KEY (role_id)    REFERENCES roles(role_id),
-  CONSTRAINT fk_users_created_by FOREIGN KEY (created_by) REFERENCES users(user_id)
+  CONSTRAINT fk_users_created_by FOREIGN KEY (created_by) REFERENCES users(user_id),
+  CONSTRAINT fk_users_faculty    FOREIGN KEY (faculty_id) REFERENCES faculties(faculty_id)
 );
 
 -- ---------------------------------------------------------------------
@@ -46,13 +66,85 @@ CREATE TABLE equipment (
   equipment_id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   asset_tag         VARCHAR(30)  NOT NULL UNIQUE,
   name              VARCHAR(100) NOT NULL,
-  category          VARCHAR(50)  NOT NULL,
+  category_id       TINYINT UNSIGNED NOT NULL,
   location          VARCHAR(100) NOT NULL,
   description       TEXT NULL,
   requires_approval BOOLEAN NOT NULL DEFAULT FALSE,
   status            ENUM('AVAILABLE','MAINTENANCE','RETIRED') NOT NULL DEFAULT 'AVAILABLE',
   created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_e_category FOREIGN KEY (category_id) REFERENCES equipment_categories(category_id)
+);
+
+-- ---------------------------------------------------------------------
+-- Technician scope and ownership (FR-47, FR-48). These rows say how things are now,
+-- so they are deleted when the Administrator changes them.
+-- ---------------------------------------------------------------------
+CREATE TABLE technician_categories (
+  user_id     INT UNSIGNED NOT NULL,
+  category_id TINYINT UNSIGNED NOT NULL,
+  PRIMARY KEY (user_id, category_id),
+  CONSTRAINT fk_tc_user     FOREIGN KEY (user_id)     REFERENCES users(user_id),
+  CONSTRAINT fk_tc_category FOREIGN KEY (category_id) REFERENCES equipment_categories(category_id)
+);
+
+CREATE TABLE equipment_owners (
+  equipment_id INT UNSIGNED NOT NULL,
+  user_id      INT UNSIGNED NOT NULL,
+  assigned_by  INT UNSIGNED NOT NULL,
+  assigned_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (equipment_id, user_id),
+  CONSTRAINT fk_eo_equipment   FOREIGN KEY (equipment_id) REFERENCES equipment(equipment_id),
+  CONSTRAINT fk_eo_user        FOREIGN KEY (user_id)      REFERENCES users(user_id),
+  CONSTRAINT fk_eo_assigned_by FOREIGN KEY (assigned_by)  REFERENCES users(user_id)
+);
+
+-- ---------------------------------------------------------------------
+-- default access rules: equipment granted at the first sign-in (FR-42).
+-- An empty condition (NULL) matches everyone.
+-- ---------------------------------------------------------------------
+CREATE TABLE default_access_rules (
+  rule_id        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  faculty_id     TINYINT UNSIGNED NOT NULL,
+  role_id        TINYINT UNSIGNED NULL,
+  year_of_study  TINYINT UNSIGNED NULL,
+  specialization VARCHAR(100) NULL,
+  is_active      BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by     INT UNSIGNED NOT NULL,
+  created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_dar_faculty    FOREIGN KEY (faculty_id) REFERENCES faculties(faculty_id),
+  CONSTRAINT fk_dar_role       FOREIGN KEY (role_id)    REFERENCES roles(role_id),
+  CONSTRAINT fk_dar_created_by FOREIGN KEY (created_by) REFERENCES users(user_id)
+);
+
+CREATE TABLE default_access_rule_equipment (
+  rule_id      INT UNSIGNED NOT NULL,
+  equipment_id INT UNSIGNED NOT NULL,
+  PRIMARY KEY (rule_id, equipment_id),
+  CONSTRAINT fk_dare_rule      FOREIGN KEY (rule_id)      REFERENCES default_access_rules(rule_id),
+  CONSTRAINT fk_dare_equipment FOREIGN KEY (equipment_id) REFERENCES equipment(equipment_id)
+);
+
+-- ---------------------------------------------------------------------
+-- qualification_requests: a Lab User asks for equipment (FR-44 – FR-46).
+-- open_key allows only one PENDING request per user + equipment (BR-14).
+-- ---------------------------------------------------------------------
+CREATE TABLE qualification_requests (
+  request_id       INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id          INT UNSIGNED NOT NULL,
+  equipment_id     INT UNSIGNED NOT NULL,
+  reason           VARCHAR(255) NULL,
+  status           ENUM('PENDING','APPROVED','REJECTED','CANCELLED') NOT NULL DEFAULT 'PENDING',
+  decided_by       INT UNSIGNED NULL,
+  decided_at       DATETIME NULL,
+  rejection_reason VARCHAR(255) NULL,
+  cancel_reason    VARCHAR(255) NULL,
+  created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  open_key         TINYINT GENERATED ALWAYS AS (IF(status = 'PENDING', 1, NULL)) STORED,
+  CONSTRAINT fk_qr_user       FOREIGN KEY (user_id)      REFERENCES users(user_id),
+  CONSTRAINT fk_qr_equipment  FOREIGN KEY (equipment_id) REFERENCES equipment(equipment_id),
+  CONSTRAINT fk_qr_decided_by FOREIGN KEY (decided_by)   REFERENCES users(user_id),
+  UNIQUE KEY uq_open_request (user_id, equipment_id, open_key)
 );
 
 -- ---------------------------------------------------------------------
@@ -62,8 +154,10 @@ CREATE TABLE qualifications (
   qualification_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id          INT UNSIGNED NOT NULL,
   equipment_id     INT UNSIGNED NOT NULL,
-  granted_by       INT UNSIGNED NOT NULL,
+  granted_by       INT UNSIGNED NULL,                   -- NULL = the system, by a default access rule
   granted_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  source           ENUM('MANUAL','DEFAULT_RULE','REQUEST') NOT NULL DEFAULT 'MANUAL',
+  request_id       INT UNSIGNED NULL,
   revoked_by       INT UNSIGNED NULL,
   revoked_at       DATETIME NULL,
   -- 1 while active, NULL once revoked: the UNIQUE key below then allows only
@@ -73,6 +167,7 @@ CREATE TABLE qualifications (
   CONSTRAINT fk_q_equipment  FOREIGN KEY (equipment_id) REFERENCES equipment(equipment_id),
   CONSTRAINT fk_q_granted_by FOREIGN KEY (granted_by)   REFERENCES users(user_id),
   CONSTRAINT fk_q_revoked_by FOREIGN KEY (revoked_by)   REFERENCES users(user_id),
+  CONSTRAINT fk_q_request    FOREIGN KEY (request_id)   REFERENCES qualification_requests(request_id),
   UNIQUE KEY uq_active_qualification (user_id, equipment_id, active_key)
 );
 

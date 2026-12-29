@@ -8,7 +8,8 @@ use App\Core\Database;
 /**
  * All SQL for the `equipment` table (CRUD 1).
  *   Create → create()     Read → search(), find()
- *   Update → update()     Delete → App\Services\EquipmentService::retire()  (soft delete, BR-10)
+ *   Update → update(), through App\Services\EquipmentService::update()
+ *   Delete → App\Services\EquipmentService::retire()  (soft delete, BR-10)
  */
 final class Equipment
 {
@@ -17,14 +18,18 @@ final class Equipment
     {
         $like = '%' . $text . '%';
         $stmt = Database::get()->prepare(
-            "SELECT e.*,
+            "SELECT e.*, c.name AS category,
+                    (SELECT GROUP_CONCAT(u.full_name ORDER BY u.full_name SEPARATOR ', ') FROM equipment_owners eo
+                       JOIN users u ON u.user_id = eo.user_id AND u.is_active WHERE eo.equipment_id = e.equipment_id) AS owners,
+                    (SELECT COUNT(*) FROM qualification_requests qr
+                      WHERE qr.equipment_id = e.equipment_id AND qr.status = 'PENDING') AS pending_requests,
                     (SELECT COUNT(*) FROM reservations r
                       WHERE r.equipment_id = e.equipment_id
                         AND " . Reservation::UPCOMING . ") AS future_bookings,
                     EXISTS (SELECT 1 FROM reservations r
                              WHERE r.equipment_id = e.equipment_id AND r.status = 'IN_USE') AS in_use
-               FROM equipment e
-              WHERE (? = '' OR e.name LIKE ? OR e.asset_tag LIKE ? OR e.category LIKE ?)
+               FROM equipment e JOIN equipment_categories c ON c.category_id = e.category_id
+              WHERE (? = '' OR e.name LIKE ? OR e.asset_tag LIKE ? OR c.name LIKE ?)
                 AND (? = '' OR e.status = ?)
               ORDER BY e.status = 'RETIRED', e.asset_tag"
         );
@@ -32,10 +37,17 @@ final class Equipment
         return $stmt->fetchAll();
     }
 
+    /** Every item that isn't retired, for forms and the Technician's pages. */
+    public static function active(): array
+    {
+        return array_values(array_filter(self::search(), fn (array $e): bool => $e['status'] !== 'RETIRED'));
+    }
+
     /** READ: one item, or null if the id doesn't exist. */
     public static function find(int $id): ?array
     {
-        $stmt = Database::get()->prepare('SELECT * FROM equipment WHERE equipment_id = ?');
+        $stmt = Database::get()->prepare('SELECT e.*, c.name AS category FROM equipment e JOIN equipment_categories c ON c.category_id = e.category_id
+              WHERE e.equipment_id = ?');
         $stmt->execute([$id]);
         return $stmt->fetch() ?: null;
     }
@@ -48,10 +60,11 @@ final class Equipment
             "SELECT e.equipment_id, e.asset_tag, e.name, e.location, e.status, e.requires_approval,
                     (q.qualification_id IS NOT NULL) AS qualified
                FROM equipment e
+               JOIN equipment_categories c ON c.category_id = e.category_id
                LEFT JOIN qualifications q
                       ON q.equipment_id = e.equipment_id AND q.user_id = ? AND q.revoked_at IS NULL
               WHERE e.status <> 'RETIRED'
-                AND (? = '' OR e.name LIKE ? OR e.asset_tag LIKE ?) AND (? = '' OR e.category = ?)
+                AND (? = '' OR e.name LIKE ? OR e.asset_tag LIKE ?) AND (? = '' OR c.name = ?)
               ORDER BY e.name, e.asset_tag"
         );
         $stmt->execute([$userId, $text, $like, $like, $category, $category]);
@@ -71,8 +84,8 @@ final class Equipment
     {
         $pdo  = Database::get();
         $stmt = $pdo->prepare(
-            'INSERT INTO equipment (asset_tag, name, category, location, description, requires_approval)
-             VALUES (?, ?, ?, ?, ?, ?)'
+            'INSERT INTO equipment (asset_tag, name, category_id, location, description, requires_approval)
+             VALUES (?, ?, (SELECT category_id FROM equipment_categories WHERE name = ?), ?, ?, ?)'
         );
         $stmt->execute([$d['asset_tag'], $d['name'], $d['category'], $d['location'], $d['description'], $d['requires_approval']]);
         return (int) $pdo->lastInsertId();
@@ -83,7 +96,8 @@ final class Equipment
     {
         $stmt = Database::get()->prepare(
             'UPDATE equipment
-                SET asset_tag = ?, name = ?, category = ?, location = ?, description = ?, requires_approval = ?
+                SET asset_tag = ?, name = ?, category_id = (SELECT category_id FROM equipment_categories WHERE name = ?),
+                    location = ?, description = ?, requires_approval = ?
               WHERE equipment_id = ?'
         );
         $stmt->execute([$d['asset_tag'], $d['name'], $d['category'], $d['location'], $d['description'], $d['requires_approval'], $id]);

@@ -124,7 +124,7 @@ final class LogTest extends IntegrationTestCase
     public function testSignupStatus(): void
     {
         $b = $this->browser()->get('/signup');
-        $b->post('/signup', ['full_name' => 'Second Student', 'email' => 'student@lers.test', 'role' => 'STUDENT', 'password' => 'Lers@2026', 'password_confirm' => 'Lers@2026']);
+        $b->post('/signup', ['full_name' => 'Second Student', 'email' => 'student@lers.test', 'role' => 'STUDENT', 'faculty_id' => 1, 'year_of_study' => 1, 'password' => 'Lers@2026', 'password_confirm' => 'Lers@2026']);
         $msg = 'An account with this email already exists.';
         $this->check('IT-103', 'Refused sign-up answers with status 422', 'email that is already used', ['HTTP 422', $msg], ["HTTP {$b->status}", $b->message($msg)]);
     }

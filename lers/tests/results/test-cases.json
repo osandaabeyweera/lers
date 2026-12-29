@@ -1,5 +1,5 @@
 {
-    "run": "2026-12-29T23:28:27+05:30",
+    "run": "2026-12-29T23:51:36+05:30",
     "php": "8.5.12",
     "phpunit": "12.5.48",
     "cases": {
@@ -594,8 +594,8 @@
         "IT-85": {
             "title": "Calendar shows why equipment can't be booked",
             "input": "student opens tomorrow: SP-01, CF-01 (not qualified), OS-01 (maintenance)",
-            "expected": "20 slots; 0 slots, Qualification required. Contact a Technician.; 0 slots, Under maintenance",
-            "actual": "20 slots; 0 slots, Qualification required. Contact a Technician.; 0 slots, Under maintenance",
+            "expected": "20 slots; 0 slots, Qualification required. Request it in My Qualifications.; 0 slots, Under maintenance",
+            "actual": "20 slots; 0 slots, Qualification required. Request it in My Qualifications.; 0 slots, Under maintenance",
             "pass": true
         },
         "IT-86": {
@@ -722,6 +722,146 @@
             "input": "email that is already used",
             "expected": "HTTP 422; An account with this email already exists.",
             "actual": "HTTP 422; An account with this email already exists.",
+            "pass": true
+        },
+        "IT-104": {
+            "title": "First sign-in grants the equipment of every matching rule",
+            "input": "new Science Student, year 3, \"biochemistry\"",
+            "expected": "CF-01, MC-01, SP-01; notice shown; no notice; 3 × default access",
+            "actual": "CF-01, MC-01, SP-01; notice shown; no notice; 3 × default access",
+            "pass": true
+        },
+        "IT-105": {
+            "title": "Default access is given only once",
+            "input": "Engineering Researcher signs in; SP-01 is added to the rule; signs in again",
+            "expected": "OS-01; OS-01; no notice",
+            "actual": "OS-01; OS-01; no notice",
+            "pass": true
+        },
+        "IT-106": {
+            "title": "Every filled-in condition must match",
+            "input": "Science Researcher; Science Student in year 2; Medicine Student",
+            "expected": "nothing, no notice; MC-01, SP-01, notice shown; nothing, no notice",
+            "actual": "nothing, no notice; MC-01, SP-01, notice shown; nothing, no notice",
+            "pass": true
+        },
+        "IT-107": {
+            "title": "Inactive rules and retired equipment are left out",
+            "input": "rule 2 is inactive, SP-01 is retired; new Science Student, year 3, Biochemistry",
+            "expected": "MC-01",
+            "actual": "MC-01",
+            "pass": true
+        },
+        "IT-108": {
+            "title": "Account made by the Administrator",
+            "input": "Science Student, year 1, signs in with the temporary password and changes it",
+            "expected": "MC-01, SP-01; notice shown",
+            "actual": "MC-01, SP-01; notice shown",
+            "pass": true
+        },
+        "IT-109": {
+            "title": "Administrator adds, edits and deactivates a rule",
+            "input": "new Computing rule; edit rule 1, then deactivate it; deactivate and reactivate rule 3",
+            "expected": "4 | both | any | any | 1,4 | 1; 1 | STUDENT | 2 | Physics | 2,5 | 1; The rule is inactive. Equipment it already granted is kept.; 1 | STUDENT | 2 | Physics | 2,5 | 0; 2 | both | any | any | 4 | 1",
+            "actual": "4 | both | any | any | 1,4 | 1; 1 | STUDENT | 2 | Physics | 2,5 | 1; The rule is inactive. Equipment it already granted is kept.; 1 | STUDENT | 2 | Physics | 2,5 | 0; 2 | both | any | any | 4 | 1",
+            "pass": true
+        },
+        "IT-110": {
+            "title": "Invalid rule, unknown rule and other roles",
+            "input": "admin: empty form, then rule 99; technician and student: open the page, deactivate rule 1",
+            "expected": "HTTP 422; Choose a faculty.; Choose at least one item.; HTTP 404; HTTP 403, 403; HTTP 403, 403; 3 active rules",
+            "actual": "HTTP 422; Choose a faculty.; Choose at least one item.; HTTP 404; HTTP 403, 403; HTTP 403, 403; 3 active rules",
+            "pass": true
+        },
+        "IT-111": {
+            "title": "A Student requests equipment and the owner approves",
+            "input": "student asks for CF-01; the technician approves on the dashboard; student books CF-01",
+            "expected": "Request sent. You will see the decision on this page.; shows awaiting approval; shows Practical &lt;b&gt;report&lt;/b&gt;; shows Student · Science · Year 2; Request approved. The user can book this equipment while it is available.; REQUEST by 2; shows approved request; booking accepted",
+            "actual": "Request sent. You will see the decision on this page.; shows awaiting approval; shows Practical &lt;b&gt;report&lt;/b&gt;; shows Student · Science · Year 2; Request approved. The user can book this equipment while it is available.; REQUEST by 2; shows approved request; booking accepted",
+            "pass": true
+        },
+        "IT-112": {
+            "title": "The owner rejects, and the user asks again",
+            "input": "K. Silva's CF-01 request: reason \"no\", then \"Training session required first\"; K. Silva sends a new request",
+            "expected": "Enter a message of 5–255 characters. The user will see it.; PENDING; Request rejected. The user sees your reason.; REJECTED; shows Training session required first; REJECTED,PENDING; does not show Training session required first",
+            "actual": "Enter a message of 5–255 characters. The user will see it.; PENDING; Request rejected. The user sees your reason.; REJECTED; shows Training session required first; REJECTED,PENDING; does not show Training session required first",
+            "pass": true
+        },
+        "IT-113": {
+            "title": "Requests that are refused",
+            "input": "K. Silva asks for CF-01 (waiting), FM-01 (qualified), OS-01 (retired), item 99, and SP-01 with a 256-character reason",
+            "expected": "HTTP 422 You already asked for this equipment. The request is awaiting approval.; HTTP 422 You are already qualified for this equipment.; HTTP 422 Choose the equipment you want to use.; HTTP 422 Choose the equipment you want to use.; HTTP 422 Keep the reason to 255 characters or fewer.; 1 request",
+            "actual": "HTTP 422 You already asked for this equipment. The request is awaiting approval.; HTTP 422 You are already qualified for this equipment.; HTTP 422 Choose the equipment you want to use.; HTTP 422 Choose the equipment you want to use.; HTTP 422 Keep the reason to 255 characters or fewer.; 1 request",
+            "pass": true
+        },
+        "IT-114": {
+            "title": "Only the sender can cancel a request",
+            "input": "Demo Student cancels K. Silva's request, then K. Silva does",
+            "expected": "This request is not waiting any more.; PENDING; Request cancelled.; CANCELLED; does not show awaiting approval",
+            "actual": "This request is not waiting any more.; PENDING; Request cancelled.; CANCELLED; does not show awaiting approval",
+            "pass": true
+        },
+        "IT-115": {
+            "title": "A Technician who does not own the equipment",
+            "input": "R. Fernando has every category but owns only SP-01, and tries to decide the CF-01 request; so does a student",
+            "expected": "does not show K. Silva; Only a Technician who owns this equipment can decide the request.; Only a Technician who owns this equipment can decide the request.; HTTP 403; PENDING; not qualified",
+            "actual": "does not show K. Silva; Only a Technician who owns this equipment can decide the request.; Only a Technician who owns this equipment can decide the request.; HTTP 403; PENDING; not qualified",
+            "pass": true
+        },
+        "IT-116": {
+            "title": "Two owners decide at the same moment: the first decision wins",
+            "input": "the technician approves while R. Fernando's rejection is being saved",
+            "expected": "approval waited; This request was already decided or cancelled.; REJECTED; not qualified",
+            "actual": "approval waited; This request was already decided or cancelled.; REJECTED; not qualified",
+            "pass": true
+        },
+        "IT-117": {
+            "title": "Waiting requests end when they make no sense any more",
+            "input": "K. Silva waits for CF-01: retire CF-01; deactivate K. Silva; make K. Silva an administrator; grant CF-01 directly",
+            "expected": "CANCELLED: Equipment retired; CANCELLED: Account deactivated; CANCELLED: Account role changed; CANCELLED: Qualification added by a Technician",
+            "actual": "CANCELLED: Equipment retired; CANCELLED: Account deactivated; CANCELLED: Account role changed; CANCELLED: Qualification added by a Technician",
+            "pass": true
+        },
+        "IT-118": {
+            "title": "New Technician with a scope and owned equipment",
+            "input": "no category; then Separation + Spectroscopy, owning SP-01, CF-01 and FM-01 (Imaging)",
+            "expected": "HTTP 422 Choose at least one category.; 5,6 owns 1,3; list shows the scope",
+            "actual": "HTTP 422 Choose at least one category.; 5,6 owns 1,3; list shows the scope",
+            "pass": true
+        },
+        "IT-119": {
+            "title": "A Technician can act only inside the scope",
+            "input": "scope is Spectroscopy; both pages, then maintenance FM-01, available OS-01, grant CF-01, revoke FM-01",
+            "expected": "SP-01; SP-01; This equipment is outside your scope. The Administrator sets which categories you look after.; This equipment is outside your scope. The Administrator sets which categories you look after.; This equipment is outside your scope. The Administrator sets which categories you look after.; This equipment is outside your scope. The Administrator sets which categories you look after.; MAINTENANCE,AVAILABLE; 1,2,5",
+            "actual": "SP-01; SP-01; This equipment is outside your scope. The Administrator sets which categories you look after.; This equipment is outside your scope. The Administrator sets which categories you look after.; This equipment is outside your scope. The Administrator sets which categories you look after.; This equipment is outside your scope. The Administrator sets which categories you look after.; MAINTENANCE,AVAILABLE; 1,2,5",
+            "pass": true
+        },
+        "IT-120": {
+            "title": "Ownership ends when the category leaves the scope",
+            "input": "scope cut to Separation + Spectroscopy; CF-01 moved to Analytical; the technician becomes an administrator",
+            "expected": "5,6 owns 1,3; 5,6 owns 1; none owns none",
+            "actual": "5,6 owns 1,3; 5,6 owns 1; none owns none",
+            "pass": true
+        },
+        "IT-121": {
+            "title": "Equipment list shows owners and warns when there is none",
+            "input": "OS-01 has no owner and one waiting request; then the only owner is deactivated",
+            "expected": "Owner: Lab Technician; No owner · waiting requests: 1; No owner",
+            "actual": "Owner: Lab Technician; No owner · waiting requests: 1; No owner",
+            "pass": true
+        },
+        "IT-122": {
+            "title": "Academic profile is saved and shown",
+            "input": "Demo Student: no faculty or year; then Computing · Year 4 · Data science",
+            "expected": "HTTP 422 Choose a year of study.; administrator sees it; student sees it",
+            "actual": "HTTP 422 Choose a year of study.; administrator sees it; student sees it",
+            "pass": true
+        },
+        "IT-123": {
+            "title": "Administrator views a user's qualifications",
+            "input": "Demo Student, whose SP-01 was revoked; then user 999; then a student opens the page",
+            "expected": "shown; shown; shown; shown; shown; HTTP 404; HTTP 403",
+            "actual": "shown; shown; shown; shown; shown; HTTP 404; HTTP 403",
             "pass": true
         },
         "ST-01": {
@@ -1268,6 +1408,90 @@
             "input": "approval of reservation 12 by user 1; error text \"a\\r\\n[fake] LOGIN\"",
             "expected": "[2030-01-15 10:00:00] REQUEST_APPROVED user=1 record=reservation:12; [2030-01-15 10:00:00] ERROR user=- record=- a [fake] LOGIN",
             "actual": "[2030-01-15 10:00:00] REQUEST_APPROVED user=1 record=reservation:12; [2030-01-15 10:00:00] ERROR user=- record=- a [fake] LOGIN",
+            "pass": true
+        },
+        "UT-76": {
+            "title": "Student without faculty and year",
+            "input": "{\"role\":\"STUDENT\"}",
+            "expected": "faculty_id: null; owns: No errors; scope: No errors; specialization: null; year_of_study: null; faculty_id: Choose a faculty.; year_of_study: Choose a year of study.",
+            "actual": "faculty_id: null; owns: No errors; scope: No errors; specialization: null; year_of_study: null; faculty_id: Choose a faculty.; year_of_study: Choose a year of study.",
+            "pass": true
+        },
+        "UT-77": {
+            "title": "Year sent for a Researcher is ignored",
+            "input": "{\"role\":\"RESEARCHER\",\"faculty_id\":\"2\",\"year_of_study\":\"3\",\"specialization\":\" Optics \"}",
+            "expected": "faculty_id: 2; owns: No errors; scope: No errors; specialization: Optics; year_of_study: null; No errors",
+            "actual": "faculty_id: 2; owns: No errors; scope: No errors; specialization: Optics; year_of_study: null; No errors",
+            "pass": true
+        },
+        "UT-78": {
+            "title": "Year 5 and an unknown faculty",
+            "input": "{\"role\":\"STUDENT\",\"faculty_id\":\"9\",\"year_of_study\":\"5\"}",
+            "expected": "faculty_id: null; owns: No errors; scope: No errors; specialization: null; year_of_study: null; faculty_id: Choose a faculty.; year_of_study: Choose a year of study.",
+            "actual": "faculty_id: null; owns: No errors; scope: No errors; specialization: null; year_of_study: null; faculty_id: Choose a faculty.; year_of_study: Choose a year of study.",
+            "pass": true
+        },
+        "UT-79": {
+            "title": "Technician without a category",
+            "input": "{\"role\":\"TECHNICIAN\"}",
+            "expected": "faculty_id: null; owns: No errors; scope: No errors; specialization: null; year_of_study: null; scope: Choose at least one category.",
+            "actual": "faculty_id: null; owns: No errors; scope: No errors; specialization: null; year_of_study: null; scope: Choose at least one category.",
+            "pass": true
+        },
+        "UT-80": {
+            "title": "Technician: unknown and repeated numbers are left out",
+            "input": "{\"role\":\"TECHNICIAN\",\"scope\":[\"1\",\"1\",\"99\",\"x\"],\"owns\":[\"2\",\"-1\"]}",
+            "expected": "faculty_id: null; owns: 2; scope: 1; specialization: null; year_of_study: null; No errors",
+            "actual": "faculty_id: null; owns: 2; scope: 1; specialization: null; year_of_study: null; No errors",
+            "pass": true
+        },
+        "UT-81": {
+            "title": "Scope sent for a Student is ignored",
+            "input": "{\"role\":\"STUDENT\",\"faculty_id\":\"1\",\"year_of_study\":\"1\",\"scope\":[\"1\"],\"owns\":[\"1\"]}",
+            "expected": "faculty_id: 1; owns: No errors; scope: No errors; specialization: null; year_of_study: 1; No errors",
+            "actual": "faculty_id: 1; owns: No errors; scope: No errors; specialization: null; year_of_study: 1; No errors",
+            "pass": true
+        },
+        "UT-82": {
+            "title": "Specialization of 100 and 101 characters",
+            "input": "\"s\" × 100, then × 101",
+            "expected": "No errors; specialization: Keep the specialization to 100 characters or fewer.",
+            "actual": "No errors; specialization: Keep the specialization to 100 characters or fewer.",
+            "pass": true
+        },
+        "UT-83": {
+            "title": "Default access rule: all conditions",
+            "input": "valid rule",
+            "expected": "equipment: 1; 3; faculty_id: 1; role: STUDENT; specialization: Biochemistry; year_of_study: 3; No errors",
+            "actual": "equipment: 1; 3; faculty_id: 1; role: STUDENT; specialization: Biochemistry; year_of_study: 3; No errors",
+            "pass": true
+        },
+        "UT-84": {
+            "title": "Rule for Researchers has no year",
+            "input": "valid rule with {\"role\":\"RESEARCHER\"}",
+            "expected": "equipment: 1; 3; faculty_id: 1; role: RESEARCHER; specialization: Biochemistry; year_of_study: null; No errors",
+            "actual": "equipment: 1; 3; faculty_id: 1; role: RESEARCHER; specialization: Biochemistry; year_of_study: null; No errors",
+            "pass": true
+        },
+        "UT-85": {
+            "title": "Empty conditions mean everyone",
+            "input": "valid rule with {\"role\":\"\",\"year_of_study\":\"\",\"specialization\":\" \"}",
+            "expected": "equipment: 1; 3; faculty_id: 1; role: null; specialization: null; year_of_study: null; No errors",
+            "actual": "equipment: 1; 3; faculty_id: 1; role: null; specialization: null; year_of_study: null; No errors",
+            "pass": true
+        },
+        "UT-86": {
+            "title": "Rule without a faculty or equipment",
+            "input": "valid rule with {\"faculty_id\":\"\",\"equipment\":[]}",
+            "expected": "equipment: No errors; faculty_id: null; role: STUDENT; specialization: Biochemistry; year_of_study: 3; faculty_id: Choose a faculty.; equipment: Choose at least one item.",
+            "actual": "equipment: No errors; faculty_id: null; role: STUDENT; specialization: Biochemistry; year_of_study: 3; faculty_id: Choose a faculty.; equipment: Choose at least one item.",
+            "pass": true
+        },
+        "UT-87": {
+            "title": "Request reason of 255 and 256 characters",
+            "input": "\"r\" × 255, then × 256",
+            "expected": "No errors; reason: Keep the reason to 255 characters or fewer.",
+            "actual": "No errors; reason: Keep the reason to 255 characters or fewer.",
             "pass": true
         }
     }

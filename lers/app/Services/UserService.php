@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Core\Auth;
 use App\Core\Database;
+use App\Models\TechnicianScope;
 use App\Models\User;
 use PDO;
 
@@ -19,7 +20,13 @@ final class UserService
     public static function create(int $adminId, array $data): string
     {
         $password = self::temporaryPassword();
-        User::create($data['full_name'], $data['email'], $password, $data['role'], true, $adminId);
+        Database::transaction(function (PDO $pdo) use ($adminId, $data, $password): void {
+            foreach (self::sorted($data['owns']) as $equipmentId) {
+                QualificationService::lockEquipment($pdo, $equipmentId);
+            }
+            $userId = User::create($data, $password, true, $adminId);
+            TechnicianScope::save($userId, $data['scope'], $data['owns'], $adminId);
+        });
         return $password;
     }
 
@@ -41,8 +48,13 @@ final class UserService
             }
 
             User::update($userId, $data);
-            return $leavesLab ? ReservationService::cancelUpcoming($pdo, $adminId, 'Account role changed', null, $userId) : 0;
-        });
+            TechnicianScope::save($userId, $data['scope'], $data['owns'], $adminId);
+            if (!$leavesLab) {
+                return 0;
+            }
+            RequestService::cancelPending($pdo, $adminId, 'Account role changed', null, $userId);
+            return ReservationService::cancelUpcoming($pdo, $adminId, 'Account role changed', null, $userId);
+        }, $data['owns']);
     }
 
     /** New temporary password; also ends a lock-out. @return string the password, to show once */
@@ -69,6 +81,7 @@ final class UserService
                 throw new BookingException('This account is already deactivated.');
             }
             User::setActive($userId, false);
+            RequestService::cancelPending($pdo, $adminId, 'Account deactivated', null, $userId);   // BR-16
             return ReservationService::cancelUpcoming($pdo, $adminId, 'Account deactivated', null, $userId);
         });
     }
@@ -108,13 +121,17 @@ final class UserService
      *
      * The acting Administrator is locked and checked too. Without that, two Administrators
      * deactivating each other at the same moment would leave the system with none.
+     *
+     * @param int[] $equipmentIds items this change also uses
      */
-    private static function change(int $adminId, int $userId, callable $work): mixed
+    private static function change(int $adminId, int $userId, callable $work, array $equipmentIds = []): mixed
     {
-        return Database::transaction(function (PDO $pdo) use ($adminId, $userId, $work): mixed {
-            $pdo->prepare('SELECT equipment_id FROM equipment
+        return Database::transaction(function (PDO $pdo) use ($adminId, $userId, $work, $equipmentIds): mixed {
+            $marks = implode(', ', array_fill(0, count($equipmentIds) + 1, '?'));   // 0 matches no item, so the list is never empty
+            $pdo->prepare("SELECT equipment_id FROM equipment
                             WHERE equipment_id IN (SELECT equipment_id FROM qualifications WHERE user_id = ? AND revoked_at IS NULL)
-                            ORDER BY equipment_id FOR UPDATE')->execute([$userId]);
+                               OR equipment_id IN ($marks)
+                            ORDER BY equipment_id FOR UPDATE")->execute([$userId, 0, ...$equipmentIds]);
 
             $stmt = $pdo->prepare('SELECT u.user_id, u.is_active, r.role_name FROM users u JOIN roles r ON r.role_id = u.role_id
                                     WHERE u.user_id IN (?, ?) ORDER BY u.user_id FOR UPDATE OF u');
@@ -130,6 +147,12 @@ final class UserService
             }
             return $work($pdo, $users[$userId]);
         });
+    }
+
+    private static function sorted(array $ids): array
+    {
+        sort($ids);
+        return $ids;
     }
 
     private static function isUsingEquipment(PDO $pdo, int $userId): bool

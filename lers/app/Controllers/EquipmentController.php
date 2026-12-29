@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\View;
 use App\Models\Equipment;
+use App\Models\Lookup;
 use App\Services\BookingException;
 use App\Services\EquipmentService;
 use App\Services\LifecycleSweeper;
@@ -77,7 +78,7 @@ final class EquipmentController
         [$data, $errors] = $this->validate($id);
         if ($errors === []) {
             try {
-                Equipment::update($id, $data);
+                EquipmentService::update($id, $data);
                 flash('success', "Equipment {$data['asset_tag']} was updated.");
                 redirect('/admin/equipment');
             } catch (PDOException $e) {
@@ -129,6 +130,7 @@ final class EquipmentController
         View::render('admin/equipment', [
             'title'     => 'Equipment',
             'items'     => Equipment::search($q, $status),
+            'categories' => Lookup::categories(),
             'q'         => $q,
             'status'    => $status,
             'editingId' => $editingId,
@@ -140,7 +142,7 @@ final class EquipmentController
     /** Server-side validation. Returns [cleaned data, errors]. The format rules are in App\Validation. */
     private function validate(?int $id): array
     {
-        [$data, $errors] = Validation::equipment($_POST, EQUIPMENT_CATEGORIES);
+        [$data, $errors] = Validation::equipment($_POST, Lookup::categories());
         if (!isset($errors['asset_tag']) && Equipment::tagExists($data['asset_tag'], $id)) {
             $errors['asset_tag'] = 'This asset tag is already used.';
         }

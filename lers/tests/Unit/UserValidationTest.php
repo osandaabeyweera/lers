@@ -12,7 +12,7 @@ use Tests\Support\LersTestCase;
 /** The Administrator's New / Edit user form and the temporary password (FR-07). */
 final class UserValidationTest extends LersTestCase
 {
-    private const VALID = ['full_name' => 'Ruwan Fernando', 'email' => 'ruwan@lers.test', 'role' => 'TECHNICIAN'];
+    private const VALID = ['full_name' => 'Ruwan Fernando', 'email' => 'ruwan@lers.test', 'role' => 'TECHNICIAN', 'scope' => ['1']];
 
     public static function forms(): array
     {
@@ -28,7 +28,7 @@ final class UserValidationTest extends LersTestCase
     #[TestDox('$id $title')]
     public function testForm(string $id, string $title, array $change, array $expected): void
     {
-        [, $errors] = Validation::user($change + self::VALID);
+        [, $errors] = Validation::user($change + self::VALID, [1], [1], [1]);
         $this->check($id, $title, $change === [] ? 'valid form' : 'valid form with ' . json_encode($change), $expected, $errors);
     }
 
