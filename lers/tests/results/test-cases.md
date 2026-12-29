@@ -3,9 +3,9 @@
 Written by the last test run (`php tools/phpunit.phar`). Run the tests again rather than editing this file.
 A run of only some tests lists only those.
 
-- Run: Tue 29 Dec 2026, 22:29 (Asia/Colombo)
+- Run: Tue 29 Dec 2026, 22:38 (Asia/Colombo)
 - PHP 8.5.12, PHPUnit 12.5.48
-- 115 cases: 115 passed, 0 failed
+- 125 cases: 125 passed, 0 failed
 
 ## Unit tests
 
@@ -128,6 +128,16 @@ A run of only some tests lists only those.
 | IT-53 | Overdue bookings are updated before a new booking is saved | missed booking, undecided request and expired hold exist; another user books something else | NO_SHOW; EXPIRED; EXPIRED | NO_SHOW; EXPIRED; EXPIRED | Pass |
 | IT-54 | Administrator sends a check-in request | admin sends check-in for a confirmed booking | HTTP 403; CONFIRMED, 0 sessions, 0 open | HTTP 403; CONFIRMED, 0 sessions, 0 open | Pass |
 | IT-55 | Dashboard shows decisions made by others | admin rejects the student's request, then retires FM-01 | rejection shown; researcher cancellation shown; student cancellation shown | rejection shown; researcher cancellation shown; student cancellation shown | Pass |
+| IT-56 | Technician grants a qualification | student books CF-01; technician grants CF-01; student books again | booking refused; Qualification granted. The user can book this equipment while it is available.; granted by 2; booking accepted | booking refused; Qualification granted. The user can book this equipment while it is available.; granted by 2; booking accepted | Pass |
+| IT-57 | Technician grants a qualification the user already has | student already has FM-01 | This user is already qualified for this equipment.; 1 active | This user is already qualified for this equipment.; 1 active | Pass |
+| IT-58 | Technician revokes a qualification with an upcoming booking | student has FM-01 and one pending FM-01 request; two other users also have FM-01 bookings | Qualification revoked. 1 upcoming booking was cancelled.; 0 active; 1 cancelled; student sees the reason; booking refused | Qualification revoked. 1 upcoming booking was cancelled.; 0 active; 1 cancelled; student sees the reason; booking refused | Pass |
+| IT-59 | Revoked qualification is kept and can be granted again | revoke the student's SP-01, then grant it again | 2 rows; 1 active; history shown | 2 rows; 1 active; history shown | Pass |
+| IT-60 | Qualification for a user or equipment that is not allowed | grant to the administrator; grant retired CF-01; revoke one the user does not have | Choose an active Researcher or Student.; This equipment is not in use any more, so nobody can be qualified for it.; This user is not qualified for this equipment, so there is nothing to revoke.; 0 active; 0 active | Choose an active Researcher or Student.; This equipment is not in use any more, so nobody can be qualified for it.; This user is not qualified for this equipment, so there is nothing to revoke.; 0 active; 0 active | Pass |
+| IT-61 | Technician sets equipment to maintenance | FM-01 has 2 pending requests and 1 confirmed booking; CF-01 has 1 pending request | FM-01 is now under maintenance. 3 upcoming bookings were cancelled.; MAINTENANCE; 3 cancelled; CF-01 request PENDING_APPROVAL | FM-01 is now under maintenance. 3 upcoming bookings were cancelled.; MAINTENANCE; 3 cancelled; CF-01 request PENDING_APPROVAL | Pass |
+| IT-62 | Technician sets equipment back to available | researcher books OS-01 (maintenance); technician makes it available; researcher books again | booking refused; OS-01 is available for booking again.; booking accepted | booking refused; OS-01 is available for booking again.; booking accepted | Pass |
+| IT-63 | Maintenance while one user is working and another is about to check in | one booking in use, one started 5 minutes ago without check-in, one missed an hour ago | IN_USE; CANCELLED; NO_SHOW | IN_USE; CANCELLED; NO_SHOW | Pass |
+| IT-64 | Technician tries to change retired equipment | SP-01 is retired; technician sends "available" | This equipment is retired, so its status can no longer be changed.; RETIRED | This equipment is retired, so its status can no longer be changed.; RETIRED | Pass |
+| IT-65 | Other roles send Technician requests | administrator and student each send all four | HTTP 403; 0 active; AVAILABLE; MAINTENANCE | HTTP 403; 0 active; AVAILABLE; MAINTENANCE | Pass |
 
 ## System tests
 

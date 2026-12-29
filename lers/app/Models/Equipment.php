@@ -4,12 +4,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Database;
-use Throwable;
 
 /**
  * All SQL for the `equipment` table (CRUD 1).
  *   Create → create()     Read → search(), find()
- *   Update → update()     Delete → retire()  (soft delete, BR-10)
+ *   Update → update()     Delete → App\Services\EquipmentService::retire()  (soft delete, BR-10)
  */
 final class Equipment
 {
@@ -21,8 +20,9 @@ final class Equipment
             "SELECT e.*,
                     (SELECT COUNT(*) FROM reservations r
                       WHERE r.equipment_id = e.equipment_id
-                        AND r.status IN ('HELD','PENDING_APPROVAL','CONFIRMED')
-                        AND r.start_time > NOW()) AS future_bookings
+                        AND " . Reservation::UPCOMING . ") AS future_bookings,
+                    EXISTS (SELECT 1 FROM reservations r
+                             WHERE r.equipment_id = e.equipment_id AND r.status = 'IN_USE') AS in_use
                FROM equipment e
               WHERE (? = '' OR e.name LIKE ? OR e.asset_tag LIKE ? OR e.category LIKE ?)
                 AND (? = '' OR e.status = ?)
@@ -85,37 +85,5 @@ final class Equipment
               WHERE equipment_id = ?'
         );
         $stmt->execute([$d['asset_tag'], $d['name'], $d['category'], $d['location'], $d['description'], $d['requires_approval'], $id]);
-    }
-
-    /**
-     * DELETE (soft): mark the item RETIRED instead of deleting the row, so history
-     * and reports stay complete (BR-10). Its future bookings are cancelled (BR-09).
-     * Both changes run in ONE transaction: either both happen or neither does.
-     *
-     * @return int how many reservations were cancelled
-     */
-    public static function retire(int $id, int $byUserId): int
-    {
-        $pdo = Database::get();
-        $pdo->beginTransaction();
-        try {
-            $pdo->prepare("UPDATE equipment SET status = 'RETIRED' WHERE equipment_id = ?")->execute([$id]);
-
-            $cancel = $pdo->prepare(
-                "UPDATE reservations
-                    SET status = 'CANCELLED', cancelled_by = ?, cancelled_at = NOW(),
-                        cancel_reason = 'Equipment retired'
-                  WHERE equipment_id = ?
-                    AND status IN ('HELD','PENDING_APPROVAL','CONFIRMED')
-                    AND start_time > NOW()"
-            );
-            $cancel->execute([$byUserId, $id]);
-
-            $pdo->commit();
-            return $cancel->rowCount();
-        } catch (Throwable $e) {
-            $pdo->rollBack();   // undo everything if any step failed
-            throw $e;
-        }
     }
 }

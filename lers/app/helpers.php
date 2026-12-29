@@ -41,6 +41,7 @@ function redirect(string $path): never
 /**
  * One "Actions ▾" button with a dropdown menu for a table row.
  * $items: ['label' => 'Edit', 'icon' => 'bi-pencil', 'attrs' => [...], 'danger' => false]
+ *         'href' makes it a link; 'form' (a form's id) makes it submit that form;
  *         or the string 'divider' for a separator line (put it before red, destructive items).
  */
 function action_menu(array $items, string $ariaLabel = 'Actions'): string
@@ -64,7 +65,7 @@ function action_menu(array $items, string $ariaLabel = 'Actions'): string
         $inner = '<i class="bi ' . $item['icon'] . '" aria-hidden="true"></i>' . e($item['label']);
         $html .= isset($item['href'])
             ? '<li><a class="' . $class . '" href="' . e($item['href']) . '"' . $attrs . '>' . $inner . '</a></li>'
-            : '<li><button type="button" class="' . $class . '"' . $attrs . '>' . $inner . '</button></li>';
+            : '<li><button ' . (isset($item['form']) ? 'type="submit" form="' . e($item['form']) . '"' : 'type="button"') . ' class="' . $class . '"' . $attrs . '>' . $inner . '</button></li>';
     }
     return $html . '</ul></div>';
 }

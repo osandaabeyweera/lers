@@ -59,8 +59,8 @@ $previewBadge = '<span class="badge rounded-pill bg-info-subtle text-info-emphas
   <!-- ============================== Technician ============================== -->
   <div class="row g-3 mb-4">
     <?php foreach ([
-        ['/tech/qualifications',   'bi-patch-check', 'Qualifications',   'Grant or revoke qualifications for equipment in your scope.'],
-        ['/tech/equipment-status', 'bi-tools',       'Equipment Status', 'Switch equipment in your scope between Available and Maintenance.'],
+        ['/tech/qualifications',   'bi-patch-check', 'Qualifications',   'Grant or revoke the qualifications of Researchers and Students.'],
+        ['/tech/equipment-status', 'bi-tools',       'Equipment Status', 'Switch equipment between Available and Maintenance.'],
     ] as [$href, $icon, $label, $text]): ?>
       <div class="col-md-6 col-xl-4">
         <a class="card h-100 shadow-sm text-decoration-none" href="<?= url($href) ?>">

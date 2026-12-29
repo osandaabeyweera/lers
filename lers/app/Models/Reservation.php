@@ -11,6 +11,14 @@ use App\Core\Database;
  */
 final class Reservation
 {
+    /**
+     * Not used yet, but still could be: the bookings that are cancelled when equipment or a
+     * qualification is withdrawn (BR-09). A booking that has just started counts until its
+     * check-in window closes; otherwise its owner would be marked as a no-show.
+     */
+    public const UPCOMING = "(status IN ('HELD','PENDING_APPROVAL','CONFIRMED')
+                              AND start_time >= NOW() - INTERVAL " . CHECKIN_GRACE_MINUTES . " MINUTE)";
+
     /** The user's reservations, newest first, with equipment details. */
     public static function forUser(int $userId): array
     {

@@ -9,7 +9,7 @@
 
 // Status labels (see docs/requirements-changes.md → "Status names shown to users")
 $statusPill = [
-    'DEFAULT_RULE' => ['status-in-use',     'bi-diagram-3',       'default access'],
+    'MANUAL'       => ['status-qualified',  'bi-patch-check-fill', 'added by technician'],
     'REQUEST'      => ['status-qualified',  'bi-person-check',    'approved request'],
     'PENDING'      => ['status-pending',    'bi-hourglass-split', 'awaiting approval'],
     'REJECTED'     => ['status-rejected',   'bi-x-circle-fill',   'not approved'],
@@ -20,9 +20,9 @@ $pill = fn (string $s): string => sprintf(
 // One list of rows: granted first, then awaiting approval, then not approved.
 $rows = [];
 foreach ($qualifications as $q) {
-    // Until the `source` column exists (Chapter 06), existing qualifications count as default access.
+    // Technicians grant every qualification for now; CR-02 adds default access and approved requests.
     $rows[] = [
-        'status' => 'DEFAULT_RULE', 'sample' => false,
+        'status' => 'MANUAL', 'sample' => false,
         'equipment' => $q['name'] . ' ' . $q['asset_tag'], 'location' => $q['location'],
         'details' => 'Granted ' . date('j M Y', strtotime($q['granted_at']))
                    . ($q['status'] === 'MAINTENANCE' ? ' · currently under maintenance' : ''),

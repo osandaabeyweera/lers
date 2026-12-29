@@ -26,16 +26,6 @@ final class PreviewController
         $this->show(['ADMIN'], 'reports', 'Usage Reports', 'Scheduled-vs-actual and no-show reports (FR-35 – FR-37) are planned for Chapter 09.');
     }
 
-    public function qualifications(): void
-    {
-        $this->show(['TECHNICIAN'], 'qualifications', 'Qualifications', 'Granting and revoking qualifications (FR-13, FR-14), limited to the Technician’s category scope (BR-12), is planned for Chapter 06.');
-    }
-
-    public function equipmentStatus(): void
-    {
-        $this->show(['TECHNICIAN'], 'equipment-status', 'Equipment Status', 'Switching equipment between Available and Maintenance (FR-15), limited to the Technician’s category scope (BR-12), is planned for Chapter 06.');
-    }
-
     public function calendar(): void
     {
         $this->show(Auth::LAB_USER_ROLES, 'calendar', 'Availability', 'The live availability calendar with 5-minute slot holds (FR-17, FR-20) is planned for Chapter 05. Book now with “Book Equipment”.');

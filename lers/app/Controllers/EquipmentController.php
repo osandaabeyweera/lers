@@ -6,6 +6,9 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\View;
 use App\Models\Equipment;
+use App\Services\BookingException;
+use App\Services\EquipmentService;
+use App\Services\LifecycleSweeper;
 use App\Validation;
 use PDOException;
 
@@ -98,7 +101,13 @@ final class EquipmentController
             redirect('/admin/equipment');
         }
 
-        $cancelled = Equipment::retire($id, Auth::id());
+        LifecycleSweeper::run();
+        try {
+            $cancelled = EquipmentService::retire($id, Auth::id());
+        } catch (BookingException $e) {   // someone else retired it a moment ago
+            flash('info', $e->getMessage());
+            redirect('/admin/equipment');
+        }
         $msg = "Equipment {$item['asset_tag']} was retired.";
         if ($cancelled > 0) {
             $msg .= " {$cancelled} future reservation(s) were cancelled.";

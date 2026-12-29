@@ -1,5 +1,5 @@
 {
-    "run": "2026-12-29T22:29:05+05:30",
+    "run": "2026-12-29T22:38:07+05:30",
     "php": "8.5.12",
     "phpunit": "12.5.48",
     "cases": {
@@ -386,6 +386,76 @@
             "input": "admin rejects the student's request, then retires FM-01",
             "expected": "rejection shown; researcher cancellation shown; student cancellation shown",
             "actual": "rejection shown; researcher cancellation shown; student cancellation shown",
+            "pass": true
+        },
+        "IT-56": {
+            "title": "Technician grants a qualification",
+            "input": "student books CF-01; technician grants CF-01; student books again",
+            "expected": "booking refused; Qualification granted. The user can book this equipment while it is available.; granted by 2; booking accepted",
+            "actual": "booking refused; Qualification granted. The user can book this equipment while it is available.; granted by 2; booking accepted",
+            "pass": true
+        },
+        "IT-57": {
+            "title": "Technician grants a qualification the user already has",
+            "input": "student already has FM-01",
+            "expected": "This user is already qualified for this equipment.; 1 active",
+            "actual": "This user is already qualified for this equipment.; 1 active",
+            "pass": true
+        },
+        "IT-58": {
+            "title": "Technician revokes a qualification with an upcoming booking",
+            "input": "student has FM-01 and one pending FM-01 request; two other users also have FM-01 bookings",
+            "expected": "Qualification revoked. 1 upcoming booking was cancelled.; 0 active; 1 cancelled; student sees the reason; booking refused",
+            "actual": "Qualification revoked. 1 upcoming booking was cancelled.; 0 active; 1 cancelled; student sees the reason; booking refused",
+            "pass": true
+        },
+        "IT-59": {
+            "title": "Revoked qualification is kept and can be granted again",
+            "input": "revoke the student's SP-01, then grant it again",
+            "expected": "2 rows; 1 active; history shown",
+            "actual": "2 rows; 1 active; history shown",
+            "pass": true
+        },
+        "IT-60": {
+            "title": "Qualification for a user or equipment that is not allowed",
+            "input": "grant to the administrator; grant retired CF-01; revoke one the user does not have",
+            "expected": "Choose an active Researcher or Student.; This equipment is not in use any more, so nobody can be qualified for it.; This user is not qualified for this equipment, so there is nothing to revoke.; 0 active; 0 active",
+            "actual": "Choose an active Researcher or Student.; This equipment is not in use any more, so nobody can be qualified for it.; This user is not qualified for this equipment, so there is nothing to revoke.; 0 active; 0 active",
+            "pass": true
+        },
+        "IT-61": {
+            "title": "Technician sets equipment to maintenance",
+            "input": "FM-01 has 2 pending requests and 1 confirmed booking; CF-01 has 1 pending request",
+            "expected": "FM-01 is now under maintenance. 3 upcoming bookings were cancelled.; MAINTENANCE; 3 cancelled; CF-01 request PENDING_APPROVAL",
+            "actual": "FM-01 is now under maintenance. 3 upcoming bookings were cancelled.; MAINTENANCE; 3 cancelled; CF-01 request PENDING_APPROVAL",
+            "pass": true
+        },
+        "IT-62": {
+            "title": "Technician sets equipment back to available",
+            "input": "researcher books OS-01 (maintenance); technician makes it available; researcher books again",
+            "expected": "booking refused; OS-01 is available for booking again.; booking accepted",
+            "actual": "booking refused; OS-01 is available for booking again.; booking accepted",
+            "pass": true
+        },
+        "IT-63": {
+            "title": "Maintenance while one user is working and another is about to check in",
+            "input": "one booking in use, one started 5 minutes ago without check-in, one missed an hour ago",
+            "expected": "IN_USE; CANCELLED; NO_SHOW",
+            "actual": "IN_USE; CANCELLED; NO_SHOW",
+            "pass": true
+        },
+        "IT-64": {
+            "title": "Technician tries to change retired equipment",
+            "input": "SP-01 is retired; technician sends \"available\"",
+            "expected": "This equipment is retired, so its status can no longer be changed.; RETIRED",
+            "actual": "This equipment is retired, so its status can no longer be changed.; RETIRED",
+            "pass": true
+        },
+        "IT-65": {
+            "title": "Other roles send Technician requests",
+            "input": "administrator and student each send all four",
+            "expected": "HTTP 403; 0 active; AVAILABLE; MAINTENANCE",
+            "actual": "HTTP 403; 0 active; AVAILABLE; MAINTENANCE",
             "pass": true
         },
         "ST-01": {

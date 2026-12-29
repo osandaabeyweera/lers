@@ -11,6 +11,10 @@ use App\Core\Database;
  */
 final class User
 {
+    private const LAB_USERS = "SELECT u.user_id, u.full_name, u.email, r.role_name
+                                 FROM users u JOIN roles r ON r.role_id = u.role_id
+                                WHERE u.is_active AND r.role_name IN ('RESEARCHER','STUDENT')";
+
     /** Find a user by email, with their role name and whether they are locked right now. */
     public static function findByEmail(string $email): ?array
     {
@@ -42,6 +46,20 @@ final class User
         );
         $stmt->execute([$fullName, $email, password_hash($password, PASSWORD_DEFAULT), $roleName]);
         return (int) $pdo->lastInsertId();
+    }
+
+    /** Active Researchers and Students, for the Technician's list. */
+    public static function labUsers(): array
+    {
+        return Database::get()->query(self::LAB_USERS . ' ORDER BY u.full_name')->fetchAll();
+    }
+
+    /** One of them, or null when the id is someone else's (staff, deactivated or unknown). */
+    public static function findLabUser(int $id): ?array
+    {
+        $stmt = Database::get()->prepare(self::LAB_USERS . ' AND u.user_id = ?');
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
     }
 
     public static function findById(int $id): ?array

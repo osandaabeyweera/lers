@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 use PDO;
+use Throwable;
 
 /**
  * One shared PDO connection to MySQL (a "singleton").
@@ -28,5 +29,20 @@ final class Database
             self::$pdo->exec("SET time_zone = '+05:30'");
         }
         return self::$pdo;
+    }
+
+    /** Run $work inside BEGIN … COMMIT; ROLLBACK if anything goes wrong. Returns what $work returns. */
+    public static function transaction(callable $work): mixed
+    {
+        $pdo = self::get();
+        $pdo->beginTransaction();
+        try {
+            $result = $work($pdo);
+            $pdo->commit();
+            return $result;
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
     }
 }

@@ -13,6 +13,7 @@ use App\Controllers\PasswordController;
 use App\Controllers\PreviewController;
 use App\Controllers\QualificationController;
 use App\Controllers\ReservationController;
+use App\Controllers\TechnicianController;
 use App\Controllers\UsageController;
 
 /** @var App\Core\Router $router */
@@ -55,6 +56,14 @@ $router->post('/admin/approvals/{id}/reject',   [ApprovalController::class, 'rej
 // My Qualifications (Researchers and Students; FR-25, CR-02 request preview)
 $router->get('/qualifications', [QualificationController::class, 'index']);
 
+// Technician: qualifications (FR-13, FR-14, FR-16, UC-04) and equipment status (FR-15)
+$router->get('/tech/qualifications',                     [TechnicianController::class, 'qualifications']);
+$router->post('/tech/qualifications/grant',              [TechnicianController::class, 'grant']);
+$router->post('/tech/qualifications/revoke',             [TechnicianController::class, 'revoke']);
+$router->get('/tech/equipment-status',                   [TechnicianController::class, 'equipmentStatus']);
+$router->post('/tech/equipment-status/{id}/maintenance', [TechnicianController::class, 'startMaintenance']);
+$router->post('/tech/equipment-status/{id}/available',   [TechnicianController::class, 'endMaintenance']);
+
 // Change password (every role; FR-06) and forced reset (FR-03)
 $router->get('/password',  [PasswordController::class, 'show']);
 $router->post('/password', [PasswordController::class, 'update']);
@@ -63,6 +72,4 @@ $router->post('/password', [PasswordController::class, 'update']);
 $router->get('/admin/users',            [PreviewController::class, 'users']);
 $router->get('/admin/reports',          [PreviewController::class, 'reports']);
 $router->get('/admin/default-access',   [PreviewController::class, 'defaultAccess']);   // CR-02
-$router->get('/tech/qualifications',    [PreviewController::class, 'qualifications']);
-$router->get('/tech/equipment-status',  [PreviewController::class, 'equipmentStatus']);
 $router->get('/calendar',               [PreviewController::class, 'calendar']);

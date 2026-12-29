@@ -4,8 +4,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Models\Reservation;
 use PDO;
-use Throwable;
 
 /**
  * Business rules for booking (CRUD 2: Create, Update, Delete) and approval.
@@ -36,7 +36,7 @@ final class ReservationService
      */
     public static function book(int $userId, int $equipmentId, string $start, string $end, ?string $purpose): string
     {
-        return self::inTransaction(function (PDO $pdo) use ($userId, $equipmentId, $start, $end, $purpose): string {
+        return Database::transaction(function (PDO $pdo) use ($userId, $equipmentId, $start, $end, $purpose): string {
             $status = self::lockAndCheck($pdo, $userId, $equipmentId, $start, $end, 0);
 
             $pdo->prepare(
@@ -56,7 +56,7 @@ final class ReservationService
     {
         $equipmentId = self::equipmentOf($reservationId);
 
-        return self::inTransaction(function (PDO $pdo) use ($userId, $reservationId, $equipmentId, $start, $end, $purpose): string {
+        return Database::transaction(function (PDO $pdo) use ($userId, $reservationId, $equipmentId, $start, $end, $purpose): string {
             // same lock order as decide(): equipment first, then the reservation. The other way round can deadlock.
             self::lockEquipment($pdo, $equipmentId);
             self::findChangeable($pdo, $userId, $reservationId);
@@ -75,7 +75,7 @@ final class ReservationService
     /** DELETE (soft): the user cancels their own future booking (FR-24). The slot is freed at once. */
     public static function cancel(int $userId, int $reservationId): void
     {
-        self::inTransaction(function (PDO $pdo) use ($userId, $reservationId): void {
+        Database::transaction(function (PDO $pdo) use ($userId, $reservationId): void {
             self::findChangeable($pdo, $userId, $reservationId);
             $pdo->prepare(
                 "UPDATE reservations
@@ -95,7 +95,7 @@ final class ReservationService
     {
         $equipmentId = self::equipmentOf($reservationId);
 
-        self::inTransaction(function (PDO $pdo) use ($adminId, $reservationId, $equipmentId, $approve, $reason): void {
+        Database::transaction(function (PDO $pdo) use ($adminId, $reservationId, $equipmentId, $approve, $reason): void {
             // same lock order as booking: equipment first, then the request
             self::lockEquipment($pdo, $equipmentId);
             $stmt = $pdo->prepare('SELECT status, start_time, end_time FROM reservations WHERE reservation_id = ? FOR UPDATE');
@@ -136,7 +136,7 @@ final class ReservationService
      */
     public static function checkIn(int $userId, int $reservationId): void
     {
-        self::inTransaction(function (PDO $pdo) use ($userId, $reservationId): void {
+        Database::transaction(function (PDO $pdo) use ($userId, $reservationId): void {
             $r      = self::lockOwn($pdo, $userId, $reservationId);
             $start  = strtotime($r['start_time']);
             $closes = date('H:i', $start + CHECKIN_GRACE_MINUTES * 60);
@@ -172,7 +172,7 @@ final class ReservationService
      */
     public static function checkOut(int $userId, int $reservationId): array
     {
-        return self::inTransaction(function (PDO $pdo) use ($userId, $reservationId): array {
+        return Database::transaction(function (PDO $pdo) use ($userId, $reservationId): array {
             $r = self::lockOwn($pdo, $userId, $reservationId);
             if ($r['status'] !== 'IN_USE') {
                 throw new BookingException($r['status'] === 'COMPLETED'
@@ -188,6 +188,31 @@ final class ReservationService
             $stmt->execute([$reservationId]);
             return [(int) $stmt->fetchColumn(), intdiv(strtotime($r['end_time']) - strtotime($r['start_time']), 60)];
         });
+    }
+
+    /**
+     * BR-09: cancel the bookings nobody has checked in to yet, for one item of equipment
+     * (and one user, when a qualification is revoked). $byUserId and $reason are saved, and the
+     * owner sees the reason on their dashboard.
+     *
+     * Call it inside a transaction that has locked the equipment row, after LifecycleSweeper::run().
+     * The rows are updated one at a time by id, for the same reason as in LifecycleSweeper.
+     */
+    public static function cancelUpcoming(PDO $pdo, int $byUserId, string $reason, int $equipmentId, ?int $userId = null): int
+    {
+        $stmt = $pdo->prepare('SELECT reservation_id FROM reservations WHERE equipment_id = ? AND (? IS NULL OR user_id = ?) AND ' . Reservation::UPCOMING);
+        $stmt->execute([$equipmentId, $userId, $userId]);
+
+        $cancel = $pdo->prepare(
+            "UPDATE reservations SET status = 'CANCELLED', cancelled_by = ?, cancelled_at = NOW(), cancel_reason = ?
+              WHERE reservation_id = ? AND " . Reservation::UPCOMING
+        );
+        $count = 0;
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            $cancel->execute([$byUserId, $reason, $id]);
+            $count += $cancel->rowCount();
+        }
+        return $count;
     }
 
     /** BR-07: is check-in 'EARLY', 'OPEN' or 'CLOSED' at the moment $now? Both ends of the window count as open. */
@@ -343,20 +368,5 @@ final class ReservationService
             throw new BookingException('This reservation has already started or is closed, so it can no longer be changed.');
         }
         return $reservation;
-    }
-
-    /** Run $work inside BEGIN … COMMIT; ROLLBACK if anything goes wrong. */
-    private static function inTransaction(callable $work): mixed
-    {
-        $pdo = Database::get();
-        $pdo->beginTransaction();
-        try {
-            $result = $work($pdo);
-            $pdo->commit();
-            return $result;
-        } catch (Throwable $e) {
-            $pdo->rollBack();
-            throw $e;
-        }
     }
 }
