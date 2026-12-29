@@ -18,7 +18,7 @@ final class PreviewController
     public function defaultAccess(): void
     {
         $this->show(['ADMIN'], 'default-access', 'Default Access',
-            'Default access rules (FR-42) and granting them at first sign-in (FR-43) are planned for Chapter 06.',
+            'Default access rules (FR-42) and granting them at first sign-in (FR-43) are not built yet.',
             ['equipment' => self::activeEquipment()]);
     }
 

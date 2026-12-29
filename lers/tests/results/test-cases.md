@@ -3,9 +3,9 @@
 Written by the last test run (`php tools/phpunit.phar`). Run the tests again rather than editing this file.
 A run of only some tests lists only those.
 
-- Run: Tue 29 Dec 2026, 23:23 (Asia/Colombo)
+- Run: Tue 29 Dec 2026, 23:28 (Asia/Colombo)
 - PHP 8.5.12, PHPUnit 12.5.48
-- 172 cases: 172 passed, 0 failed
+- 181 cases: 181 passed, 0 failed
 
 ## Unit tests
 
@@ -85,6 +85,7 @@ A run of only some tests lists only those.
 | UT-72 | Report period with a missing and an impossible date | from "", to "2026-02-30" | from: Choose a valid date.; to: Choose a valid date. | from: Choose a valid date.; to: Choose a valid date. | Pass |
 | UT-73 | Utilisation | actual/scheduled minutes: 80/120, 0/60, 66/60, 0/0 | 67; 0; 110; null | 67; 0; 110; null | Pass |
 | UT-74 | CSV cells that a spreadsheet would run as a formula | equipment named: =1+1, "test" | '=1+1, "test"; 1; 1.50; 0.00; 0; 1; 0 | '=1+1, "test"; 1; 1.50; 0.00; 0; 1; 0 | Pass |
+| UT-75 | Log line, also with a line break in the text | approval of reservation 12 by user 1; error text "a\r\n[fake] LOGIN" | [2030-01-15 10:00:00] REQUEST_APPROVED user=1 record=reservation:12; [2030-01-15 10:00:00] ERROR user=- record=- a [fake] LOGIN | [2030-01-15 10:00:00] REQUEST_APPROVED user=1 record=reservation:12; [2030-01-15 10:00:00] ERROR user=- record=- a [fake] LOGIN | Pass |
 
 ## Integration tests
 
@@ -185,6 +186,14 @@ A run of only some tests lists only those.
 | IT-93 | Period that ends before it starts | from yesterday to 5 days ago, on the page and as CSV | HTTP 422; The end date must not be before the start date.; 0 rows; The end date must not be before the start date. | HTTP 422; The end date must not be before the start date.; 0 rows; The end date must not be before the start date. | Pass |
 | IT-94 | Period without reservations | no bookings in the last 5 days | message shown; no export button | message shown; no export button | Pass |
 | IT-95 | Reports are for the Administrator only | technician and researcher open the page and the CSV address | 403 and 403; 403 and 403 | 403 and 403; 403 and 403 | Pass |
+| IT-96 | Successful and failed sign-ins are logged | correct password; wrong password; a password typed as the email; deactivated account | HTTP 422, HTTP 422; LOGIN user=4 record=-; LOGIN_FAILED user=4 record=- wrong password; LOGIN_FAILED user=- record=- unknown email; LOGIN_FAILED user=3 record=- account deactivated; typed text not in the log | HTTP 422, HTTP 422; LOGIN user=4 record=-; LOGIN_FAILED user=4 record=- wrong password; LOGIN_FAILED user=- record=- unknown email; LOGIN_FAILED user=3 record=- account deactivated; typed text not in the log | Pass |
+| IT-97 | Locked account is logged | student signs in while locked out | LOGIN_FAILED user=4 record=- account locked | LOGIN_FAILED user=4 record=- account locked | Pass |
+| IT-98 | Booking conflict is logged | student books SP-01 10:30–11:30 over a 10:00–11:00 booking | BOOKING_CONFLICT user=4 record=equipment:1 2026-12-30 10:30:00 to 2026-12-30 11:30:00 | BOOKING_CONFLICT user=4 record=equipment:1 2026-12-30 10:30:00 to 2026-12-30 11:30:00 | Pass |
+| IT-99 | Approval decisions are logged | approve reservation 1, reject a second one, approve the first again | REQUEST_APPROVED user=1 record=reservation:1; REQUEST_REJECTED user=1 record=reservation:(second) | REQUEST_APPROVED user=1 record=reservation:1; REQUEST_REJECTED user=1 record=reservation:(second) | Pass |
+| IT-100 | Bookings cancelled by the system are logged | technician sets SP-01 to Maintenance; it has one upcoming booking | SYSTEM_CANCELLED user=2 record=reservation:(booking) Equipment under maintenance | SYSTEM_CANCELLED user=2 record=reservation:(booking) Equipment under maintenance | Pass |
+| IT-101 | Cancelling your own booking is not a system cancellation | student cancels reservation 1 | CANCELLED; No errors | CANCELLED; No errors | Pass |
+| IT-102 | Application error is logged and the user sees a friendly page | the usage_sessions table is missing while the researcher opens /reservations?private=1 | HTTP 500; friendly page; ERROR user=3 record=- GET /reservations PDOException | HTTP 500; friendly page; ERROR user=3 record=- GET /reservations PDOException | Pass |
+| IT-103 | Refused sign-up answers with status 422 | email that is already used | HTTP 422; An account with this email already exists. | HTTP 422; An account with this email already exists. | Pass |
 
 ## System tests
 

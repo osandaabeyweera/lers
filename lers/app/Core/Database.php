@@ -14,6 +14,9 @@ final class Database
 {
     private static ?PDO $pdo = null;
 
+    /** @var callable[] see afterCommit() */
+    private static array $afterCommit = [];
+
     public static function get(): PDO
     {
         if (self::$pdo === null) {
@@ -39,10 +42,22 @@ final class Database
         try {
             $result = $work($pdo);
             $pdo->commit();
-            return $result;
         } catch (Throwable $e) {
+            self::$afterCommit = [];
             $pdo->rollBack();
             throw $e;
         }
+        $actions = self::$afterCommit;
+        self::$afterCommit = [];
+        foreach ($actions as $action) {
+            $action();
+        }
+        return $result;
+    }
+
+    /** Inside transaction(): run $action once the changes are saved, e.g. to log them. After a ROLLBACK it does not run. */
+    public static function afterCommit(callable $action): void
+    {
+        self::$afterCommit[] = $action;
     }
 }

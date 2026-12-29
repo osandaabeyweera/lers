@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Core\Auth;
 use App\Core\Database;
+use App\Core\Logger;
 use App\Models\Reservation;
 use PDO;
 
@@ -184,6 +185,7 @@ final class ReservationService
                 );
                 $stmt->execute([$equipmentId, $reservationId, $r['end_time'], $r['start_time']]);
                 if ((int) $stmt->fetchColumn() > 0) {
+                    Logger::event('BOOKING_CONFLICT', $adminId, "reservation:$reservationId", 'on approval');
                     throw new BookingException('A confirmed booking now overlaps this time, so it can\'t be approved. Reject it and ask the Student to request a different time.');
                 }
             }
@@ -194,6 +196,7 @@ final class ReservationService
                   WHERE reservation_id = ?'
             )->execute([$approve ? 'CONFIRMED' : 'REJECTED', $adminId, $approve ? null : $reason, $reservationId]);
         });
+        Logger::event($approve ? 'REQUEST_APPROVED' : 'REQUEST_REJECTED', $adminId, "reservation:$reservationId");
     }
 
     /**
@@ -279,7 +282,10 @@ final class ReservationService
         $count = 0;
         foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $id) {
             $cancel->execute([$byUserId, $reason, $id]);
-            $count += $cancel->rowCount();
+            if ($cancel->rowCount() > 0) {
+                $count++;
+                Database::afterCommit(fn () => Logger::event('SYSTEM_CANCELLED', $byUserId, "reservation:$id", $reason));
+            }
         }
         return $count;
     }
@@ -435,6 +441,7 @@ final class ReservationService
         );
         $stmt->execute([$equipmentId, $excludeId, $end, $start]);
         if ((int) $stmt->fetchColumn() > 0) {
+            Logger::event('BOOKING_CONFLICT', $userId, "equipment:$equipmentId", "$start to $end");
             throw new BookingException('This time overlaps another booking for this equipment. Please choose a different time.');
         }
 

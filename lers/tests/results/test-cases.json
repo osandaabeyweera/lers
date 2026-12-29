@@ -1,5 +1,5 @@
 {
-    "run": "2026-12-29T23:23:03+05:30",
+    "run": "2026-12-29T23:28:27+05:30",
     "php": "8.5.12",
     "phpunit": "12.5.48",
     "cases": {
@@ -668,6 +668,62 @@
             "actual": "403 and 403; 403 and 403",
             "pass": true
         },
+        "IT-96": {
+            "title": "Successful and failed sign-ins are logged",
+            "input": "correct password; wrong password; a password typed as the email; deactivated account",
+            "expected": "HTTP 422, HTTP 422; LOGIN user=4 record=-; LOGIN_FAILED user=4 record=- wrong password; LOGIN_FAILED user=- record=- unknown email; LOGIN_FAILED user=3 record=- account deactivated; typed text not in the log",
+            "actual": "HTTP 422, HTTP 422; LOGIN user=4 record=-; LOGIN_FAILED user=4 record=- wrong password; LOGIN_FAILED user=- record=- unknown email; LOGIN_FAILED user=3 record=- account deactivated; typed text not in the log",
+            "pass": true
+        },
+        "IT-97": {
+            "title": "Locked account is logged",
+            "input": "student signs in while locked out",
+            "expected": "LOGIN_FAILED user=4 record=- account locked",
+            "actual": "LOGIN_FAILED user=4 record=- account locked",
+            "pass": true
+        },
+        "IT-98": {
+            "title": "Booking conflict is logged",
+            "input": "student books SP-01 10:30–11:30 over a 10:00–11:00 booking",
+            "expected": "BOOKING_CONFLICT user=4 record=equipment:1 2026-12-30 10:30:00 to 2026-12-30 11:30:00",
+            "actual": "BOOKING_CONFLICT user=4 record=equipment:1 2026-12-30 10:30:00 to 2026-12-30 11:30:00",
+            "pass": true
+        },
+        "IT-99": {
+            "title": "Approval decisions are logged",
+            "input": "approve reservation 1, reject a second one, approve the first again",
+            "expected": "REQUEST_APPROVED user=1 record=reservation:1; REQUEST_REJECTED user=1 record=reservation:(second)",
+            "actual": "REQUEST_APPROVED user=1 record=reservation:1; REQUEST_REJECTED user=1 record=reservation:(second)",
+            "pass": true
+        },
+        "IT-100": {
+            "title": "Bookings cancelled by the system are logged",
+            "input": "technician sets SP-01 to Maintenance; it has one upcoming booking",
+            "expected": "SYSTEM_CANCELLED user=2 record=reservation:(booking) Equipment under maintenance",
+            "actual": "SYSTEM_CANCELLED user=2 record=reservation:(booking) Equipment under maintenance",
+            "pass": true
+        },
+        "IT-101": {
+            "title": "Cancelling your own booking is not a system cancellation",
+            "input": "student cancels reservation 1",
+            "expected": "CANCELLED; No errors",
+            "actual": "CANCELLED; No errors",
+            "pass": true
+        },
+        "IT-102": {
+            "title": "Application error is logged and the user sees a friendly page",
+            "input": "the usage_sessions table is missing while the researcher opens /reservations?private=1",
+            "expected": "HTTP 500; friendly page; ERROR user=3 record=- GET /reservations PDOException",
+            "actual": "HTTP 500; friendly page; ERROR user=3 record=- GET /reservations PDOException",
+            "pass": true
+        },
+        "IT-103": {
+            "title": "Refused sign-up answers with status 422",
+            "input": "email that is already used",
+            "expected": "HTTP 422; An account with this email already exists.",
+            "actual": "HTTP 422; An account with this email already exists.",
+            "pass": true
+        },
         "ST-01": {
             "title": "Request, approve, cancel, book again",
             "input": "student requests FM-01; admin approves; researcher tries the same time; student cancels; researcher tries again",
@@ -1205,6 +1261,13 @@
             "input": "equipment named: =1+1, \"test\"",
             "expected": "'=1+1, \"test\"; 1; 1.50; 0.00; 0; 1; 0",
             "actual": "'=1+1, \"test\"; 1; 1.50; 0.00; 0; 1; 0",
+            "pass": true
+        },
+        "UT-75": {
+            "title": "Log line, also with a line break in the text",
+            "input": "approval of reservation 12 by user 1; error text \"a\\r\\n[fake] LOGIN\"",
+            "expected": "[2030-01-15 10:00:00] REQUEST_APPROVED user=1 record=reservation:12; [2030-01-15 10:00:00] ERROR user=- record=- a [fake] LOGIN",
+            "actual": "[2030-01-15 10:00:00] REQUEST_APPROVED user=1 record=reservation:12; [2030-01-15 10:00:00] ERROR user=- record=- a [fake] LOGIN",
             "pass": true
         }
     }

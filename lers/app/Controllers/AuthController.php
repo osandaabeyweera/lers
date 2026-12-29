@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Logger;
 use App\Core\View;
 use App\Models\User;
 use App\Validation;
@@ -35,29 +36,37 @@ final class AuthController
         $email    = strtolower(trim((string) ($_POST['email'] ?? '')));
         $password = (string) ($_POST['password'] ?? '');
         $error    = null;
+        $reason   = '';   // for the event log only; the user must not learn whether the email exists
 
         $user = $email === '' ? null : User::findByEmail($email);
 
         if ($user && $user['is_locked']) {
-            $error = 'This account is locked for ' . LOGIN_LOCK_MINUTES . ' minutes after too many failed attempts.';
+            $reason = 'account locked';
+            $error  = 'This account is locked for ' . LOGIN_LOCK_MINUTES . ' minutes after too many failed attempts.';
         } elseif (!$user || !password_verify($password, $user['password_hash'])) {
             if ($user) {
                 User::recordFailedLogin((int) $user['user_id']);
             }
+            $reason = $user ? 'wrong password' : 'unknown email';
             // Same message whether the email or the password was wrong,
             // so nobody can use the form to find out which emails exist.
             $error = 'Invalid email or password.';
         } elseif (!$user['is_active']) {
-            $error = 'This account has been deactivated. Please contact the Lab Administrator.';
+            $reason = 'account deactivated';
+            $error  = 'This account has been deactivated. Please contact the Lab Administrator.';
         }
 
+        $userId = $user ? (int) $user['user_id'] : null;
         if ($error !== null) {
+            Logger::event('LOGIN_FAILED', $userId, null, $reason);
+            http_response_code(422);
             View::render('auth/login', ['title' => 'Sign in', 'email' => $email, 'error' => $error], 'auth');
             return;
         }
 
-        User::recordSuccessfulLogin((int) $user['user_id']);
+        User::recordSuccessfulLogin($userId);
         Auth::login($user);
+        Logger::event('LOGIN', $userId);
         flash('success', 'Welcome back, ' . $user['full_name'] . '.');
         redirect('/dashboard');
     }
@@ -93,6 +102,7 @@ final class AuthController
             }
         }
 
+        http_response_code(422);
         View::render('auth/signup', ['title' => 'Create account', 'old' => $old, 'errors' => $errors], 'auth');
     }
 

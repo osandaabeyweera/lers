@@ -95,7 +95,7 @@ $rows[] = ['status' => 'REJECTED', 'sample' => true, 'equipment' => 'Rotary Evap
         <textarea class="form-control" id="reqReason" name="reason" rows="3" maxlength="255" placeholder="MSc project – protein separation runs"></textarea>
         <div class="form-text">Shown to the Technician. Up to 255 characters.</div>
       </div>
-      <div class="alert alert-info small mt-4 mb-0"><i class="bi bi-eye me-1"></i>Preview: sending requests is planned for Chapter 06.</div>
+      <div class="alert alert-info small mt-4 mb-0"><i class="bi bi-eye me-1"></i>Preview: sending requests is not built yet.</div>
     </div>
     <div class="offcanvas-footer d-flex gap-2">
       <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i>Send request</button>
