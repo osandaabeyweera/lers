@@ -3,9 +3,9 @@
 Written by the last test run (`php tools/phpunit.phar`). Run the tests again rather than editing this file.
 A run of only some tests lists only those.
 
-- Run: Tue 29 Dec 2026, 23:17 (Asia/Colombo)
+- Run: Tue 29 Dec 2026, 23:23 (Asia/Colombo)
 - PHP 8.5.12, PHPUnit 12.5.48
-- 157 cases: 157 passed, 0 failed
+- 172 cases: 172 passed, 0 failed
 
 ## Unit tests
 
@@ -78,6 +78,13 @@ A run of only some tests lists only those.
 | UT-65 | Own booking, own hold and another user's hold | user 3 CONFIRMED 10:00–10:30; user 3 HELD 11:00–11:30; user 9 HELD 12:00–12:30; now 09:10 | 10:00: MINE; 11:00: FREE; 12:00: HELD | 10:00: MINE; 11:00: FREE; 12:00: HELD | Pass |
 | UT-66 | Waiting request blocks another Student | user 9 PENDING_APPROVAL 10:00–11:00; now 09:10 | 10:00: BOOKED | 10:00: BOOKED | Pass |
 | UT-67 | Researcher priority over a request, but not over a booking | user 9 PENDING_APPROVAL 10:00–11:00; user 9 CONFIRMED 10:30–11:00; now 09:10 | 10:00: REQUESTED; 10:30: BOOKED | 10:00: REQUESTED; 10:30: BOOKED | Pass |
+| UT-68 | Report period of one day | from "2026-09-01", to "2026-09-01" | No errors | No errors | Pass |
+| UT-69 | Report period of exactly one year | from "2026-01-01", to "2026-12-31" | No errors | No errors | Pass |
+| UT-70 | Report period of one year and one day | from "2026-01-01", to "2027-01-01" | to: Choose a period of one year or less. | to: Choose a period of one year or less. | Pass |
+| UT-71 | Report period that ends before it starts | from "2026-09-02", to "2026-09-01" | to: The end date must not be before the start date. | to: The end date must not be before the start date. | Pass |
+| UT-72 | Report period with a missing and an impossible date | from "", to "2026-02-30" | from: Choose a valid date.; to: Choose a valid date. | from: Choose a valid date.; to: Choose a valid date. | Pass |
+| UT-73 | Utilisation | actual/scheduled minutes: 80/120, 0/60, 66/60, 0/0 | 67; 0; 110; null | 67; 0; 110; null | Pass |
+| UT-74 | CSV cells that a spreadsheet would run as a formula | equipment named: =1+1, "test" | '=1+1, "test"; 1; 1.50; 0.00; 0; 1; 0 | '=1+1, "test"; 1; 1.50; 0.00; 0; 1; 0 | Pass |
 
 ## Integration tests
 
@@ -170,6 +177,14 @@ A run of only some tests lists only those.
 | IT-85 | Calendar shows why equipment can't be booked | student opens tomorrow: SP-01, CF-01 (not qualified), OS-01 (maintenance) | 20 slots; 0 slots, Qualification required. Contact a Technician.; 0 slots, Under maintenance | 20 slots; 0 slots, Qualification required. Contact a Technician.; 0 slots, Under maintenance | Pass |
 | IT-86 | Staff can look at the calendar but not hold a slot | administrator and technician | calendar HTTP 200, 0 selectable, hold HTTP 403; calendar HTTP 200, 0 selectable, hold HTTP 403 | calendar HTTP 200, 0 selectable, hold HTTP 403; calendar HTTP 200, 0 selectable, hold HTTP 403 | Pass |
 | IT-87 | Purpose that is too long keeps the hold | purpose of 256 characters | HTTP 422; Keep the purpose to 255 characters or fewer.; HELD | HTTP 422; Keep the purpose to 255 characters or fewer.; HELD | Pass |
+| IT-88 | Report by equipment | SP-01: 1 h no-show, 2 h booked and 1.5 h used; MC-01: 1 h booked and 1.1 h used, 1 h not checked out; one cancelled and one older booking | 5.0, 2.6, 52%, 1, 1; Compound Microscope MC-01 \| 2 \| 2.0 \| 1.1 \| 55% \| 0 \| 1; High-Speed Centrifuge CF-01 \| 0 \| 0.0 \| 0.0 \| – \| 0 \| 0; UV-Vis Spectrophotometer SP-01 \| 2 \| 3.0 \| 1.5 \| 50% \| 1 \| 0 | 5.0, 2.6, 52%, 1, 1; Compound Microscope MC-01 \| 2 \| 2.0 \| 1.1 \| 55% \| 0 \| 1; High-Speed Centrifuge CF-01 \| 0 \| 0.0 \| 0.0 \| – \| 0 \| 0; UV-Vis Spectrophotometer SP-01 \| 2 \| 3.0 \| 1.5 \| 50% \| 1 \| 0 | Pass |
+| IT-89 | Report by role | the same bookings, grouped by role | Researcher \| 2 \| 3.0 \| 1.5 \| 50% \| 1 \| 0; Student \| 2 \| 2.0 \| 1.1 \| 55% \| 0 \| 1 | Researcher \| 2 \| 3.0 \| 1.5 \| 50% \| 1 \| 0; Student \| 2 \| 2.0 \| 1.1 \| 55% \| 0 \| 1 | Pass |
+| IT-90 | List of sessions not checked out | one MC-01 session of the student has no check-out | Compound Microscope MC-01 \| Demo Student student@lers.test \| Sun 27 Dec 2026 15:00 – 16:00 \| 15:05 | Compound Microscope MC-01 \| Demo Student student@lers.test \| Sun 27 Dec 2026 15:00 – 16:00 \| 15:05 | Pass |
+| IT-91 | Missed booking is counted as soon as the report is opened | confirmed booking 2 days ago, nobody checked in or opened the app since | Researcher \| 1 \| 1.0 \| 0.0 \| 0% \| 1 \| 0; NO_SHOW | Researcher \| 1 \| 1.0 \| 0.0 \| 0% \| 1 \| 0; NO_SHOW | Pass |
+| IT-92 | CSV export of the displayed report | the report by role, exported | HTTP 200; ﻿Role,Bookings,"Scheduled hours","Actual hours","Utilisation %",No-shows,"Not checked out"; Researcher,2,3.00,1.50,50,1,0; Student,2,2.00,1.10,55,0,1 | HTTP 200; ﻿Role,Bookings,"Scheduled hours","Actual hours","Utilisation %",No-shows,"Not checked out"; Researcher,2,3.00,1.50,50,1,0; Student,2,2.00,1.10,55,0,1 | Pass |
+| IT-93 | Period that ends before it starts | from yesterday to 5 days ago, on the page and as CSV | HTTP 422; The end date must not be before the start date.; 0 rows; The end date must not be before the start date. | HTTP 422; The end date must not be before the start date.; 0 rows; The end date must not be before the start date. | Pass |
+| IT-94 | Period without reservations | no bookings in the last 5 days | message shown; no export button | message shown; no export button | Pass |
+| IT-95 | Reports are for the Administrator only | technician and researcher open the page and the CSV address | 403 and 403; 403 and 403 | 403 and 403; 403 and 403 | Pass |
 
 ## System tests
 

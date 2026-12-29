@@ -186,6 +186,31 @@ final class Validation
         return [$purpose, mb_strlen($purpose) > 255 ? ['purpose' => 'Keep the purpose to 255 characters or fewer.'] : []];
     }
 
+    /**
+     * Date range and grouping of a usage report (UC-06): "from" not after "to", at most one year.
+     * @return array{0: array, 1: array<string, string>} [form, errors]
+     */
+    public static function reportRange(array $in): array
+    {
+        $form   = ['group' => ($in['group'] ?? '') === 'role' ? 'role' : 'equipment'];
+        $errors = [];
+        foreach (['from', 'to'] as $field) {
+            $value = is_string($in[$field] ?? null) ? $in[$field] : '';
+            $date  = \DateTime::createFromFormat('!Y-m-d', $value);
+            $form[$field] = $value;
+            // years outside this range are typing mistakes, and MySQL can't compare them
+            if (!$date || $date->format('Y-m-d') !== $value || $value < '2000-01-01' || $value > '2100-12-31') {
+                $errors[$field] = 'Choose a valid date.';
+            }
+        }
+        if ($errors === [] && $form['from'] > $form['to']) {
+            $errors['to'] = 'The end date must not be before the start date.';
+        } elseif ($errors === [] && $form['to'] >= date('Y-m-d', strtotime($form['from'] . ' +1 year'))) {
+            $errors['to'] = 'Choose a period of one year or less.';
+        }
+        return [$form, $errors];
+    }
+
     /** Rejection message the Administrator writes for the Student (UC-03 3a.3a). */
     public static function rejectionReason(string $reason): array
     {

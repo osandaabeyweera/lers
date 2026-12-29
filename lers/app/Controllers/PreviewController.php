@@ -14,11 +14,6 @@ use App\Models\Equipment;
  */
 final class PreviewController
 {
-    public function reports(): void
-    {
-        $this->show(['ADMIN'], 'reports', 'Usage Reports', 'Scheduled-vs-actual and no-show reports (FR-35 – FR-37) are planned for Chapter 09.');
-    }
-
     /** CR-02 / FR-42: rules that grant equipment automatically by faculty, role and year. */
     public function defaultAccess(): void
     {

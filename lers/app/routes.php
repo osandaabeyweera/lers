@@ -13,6 +13,7 @@ use App\Controllers\EquipmentController;
 use App\Controllers\PasswordController;
 use App\Controllers\PreviewController;
 use App\Controllers\QualificationController;
+use App\Controllers\ReportController;
 use App\Controllers\ReservationController;
 use App\Controllers\TechnicianController;
 use App\Controllers\UsageController;
@@ -73,6 +74,10 @@ $router->post('/admin/users/{id}/reset',      [UserController::class, 'resetPass
 $router->post('/admin/users/{id}/deactivate', [UserController::class, 'deactivate']);
 $router->post('/admin/users/{id}/reactivate', [UserController::class, 'reactivate']);
 
+// Usage reports (Administrator only; FR-35 – FR-39, UC-06)
+$router->get('/admin/reports',     [ReportController::class, 'index']);
+$router->get('/admin/reports/csv', [ReportController::class, 'csv']);
+
 // Technician: qualifications (FR-13, FR-14, FR-16, UC-04) and equipment status (FR-15)
 $router->get('/tech/qualifications',                     [TechnicianController::class, 'qualifications']);
 $router->post('/tech/qualifications/grant',              [TechnicianController::class, 'grant']);
@@ -86,5 +91,4 @@ $router->get('/password',  [PasswordController::class, 'show']);
 $router->post('/password', [PasswordController::class, 'update']);
 
 // Finished Chapter 02 screens whose functions come in later chapters (navigable previews)
-$router->get('/admin/reports',          [PreviewController::class, 'reports']);
 $router->get('/admin/default-access',   [PreviewController::class, 'defaultAccess']);   // CR-02

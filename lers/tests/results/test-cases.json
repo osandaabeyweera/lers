@@ -1,5 +1,5 @@
 {
-    "run": "2026-12-29T23:17:26+05:30",
+    "run": "2026-12-29T23:23:03+05:30",
     "php": "8.5.12",
     "phpunit": "12.5.48",
     "cases": {
@@ -612,6 +612,62 @@
             "actual": "HTTP 422; Keep the purpose to 255 characters or fewer.; HELD",
             "pass": true
         },
+        "IT-88": {
+            "title": "Report by equipment",
+            "input": "SP-01: 1 h no-show, 2 h booked and 1.5 h used; MC-01: 1 h booked and 1.1 h used, 1 h not checked out; one cancelled and one older booking",
+            "expected": "5.0, 2.6, 52%, 1, 1; Compound Microscope MC-01 | 2 | 2.0 | 1.1 | 55% | 0 | 1; High-Speed Centrifuge CF-01 | 0 | 0.0 | 0.0 | – | 0 | 0; UV-Vis Spectrophotometer SP-01 | 2 | 3.0 | 1.5 | 50% | 1 | 0",
+            "actual": "5.0, 2.6, 52%, 1, 1; Compound Microscope MC-01 | 2 | 2.0 | 1.1 | 55% | 0 | 1; High-Speed Centrifuge CF-01 | 0 | 0.0 | 0.0 | – | 0 | 0; UV-Vis Spectrophotometer SP-01 | 2 | 3.0 | 1.5 | 50% | 1 | 0",
+            "pass": true
+        },
+        "IT-89": {
+            "title": "Report by role",
+            "input": "the same bookings, grouped by role",
+            "expected": "Researcher | 2 | 3.0 | 1.5 | 50% | 1 | 0; Student | 2 | 2.0 | 1.1 | 55% | 0 | 1",
+            "actual": "Researcher | 2 | 3.0 | 1.5 | 50% | 1 | 0; Student | 2 | 2.0 | 1.1 | 55% | 0 | 1",
+            "pass": true
+        },
+        "IT-90": {
+            "title": "List of sessions not checked out",
+            "input": "one MC-01 session of the student has no check-out",
+            "expected": "Compound Microscope MC-01 | Demo Student student@lers.test | Sun 27 Dec 2026 15:00 – 16:00 | 15:05",
+            "actual": "Compound Microscope MC-01 | Demo Student student@lers.test | Sun 27 Dec 2026 15:00 – 16:00 | 15:05",
+            "pass": true
+        },
+        "IT-91": {
+            "title": "Missed booking is counted as soon as the report is opened",
+            "input": "confirmed booking 2 days ago, nobody checked in or opened the app since",
+            "expected": "Researcher | 1 | 1.0 | 0.0 | 0% | 1 | 0; NO_SHOW",
+            "actual": "Researcher | 1 | 1.0 | 0.0 | 0% | 1 | 0; NO_SHOW",
+            "pass": true
+        },
+        "IT-92": {
+            "title": "CSV export of the displayed report",
+            "input": "the report by role, exported",
+            "expected": "HTTP 200; ﻿Role,Bookings,\"Scheduled hours\",\"Actual hours\",\"Utilisation %\",No-shows,\"Not checked out\"; Researcher,2,3.00,1.50,50,1,0; Student,2,2.00,1.10,55,0,1",
+            "actual": "HTTP 200; ﻿Role,Bookings,\"Scheduled hours\",\"Actual hours\",\"Utilisation %\",No-shows,\"Not checked out\"; Researcher,2,3.00,1.50,50,1,0; Student,2,2.00,1.10,55,0,1",
+            "pass": true
+        },
+        "IT-93": {
+            "title": "Period that ends before it starts",
+            "input": "from yesterday to 5 days ago, on the page and as CSV",
+            "expected": "HTTP 422; The end date must not be before the start date.; 0 rows; The end date must not be before the start date.",
+            "actual": "HTTP 422; The end date must not be before the start date.; 0 rows; The end date must not be before the start date.",
+            "pass": true
+        },
+        "IT-94": {
+            "title": "Period without reservations",
+            "input": "no bookings in the last 5 days",
+            "expected": "message shown; no export button",
+            "actual": "message shown; no export button",
+            "pass": true
+        },
+        "IT-95": {
+            "title": "Reports are for the Administrator only",
+            "input": "technician and researcher open the page and the CSV address",
+            "expected": "403 and 403; 403 and 403",
+            "actual": "403 and 403; 403 and 403",
+            "pass": true
+        },
         "ST-01": {
             "title": "Request, approve, cancel, book again",
             "input": "student requests FM-01; admin approves; researcher tries the same time; student cancels; researcher tries again",
@@ -1100,6 +1156,55 @@
             "input": "user 9 PENDING_APPROVAL 10:00–11:00; user 9 CONFIRMED 10:30–11:00; now 09:10",
             "expected": "10:00: REQUESTED; 10:30: BOOKED",
             "actual": "10:00: REQUESTED; 10:30: BOOKED",
+            "pass": true
+        },
+        "UT-68": {
+            "title": "Report period of one day",
+            "input": "from \"2026-09-01\", to \"2026-09-01\"",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-69": {
+            "title": "Report period of exactly one year",
+            "input": "from \"2026-01-01\", to \"2026-12-31\"",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-70": {
+            "title": "Report period of one year and one day",
+            "input": "from \"2026-01-01\", to \"2027-01-01\"",
+            "expected": "to: Choose a period of one year or less.",
+            "actual": "to: Choose a period of one year or less.",
+            "pass": true
+        },
+        "UT-71": {
+            "title": "Report period that ends before it starts",
+            "input": "from \"2026-09-02\", to \"2026-09-01\"",
+            "expected": "to: The end date must not be before the start date.",
+            "actual": "to: The end date must not be before the start date.",
+            "pass": true
+        },
+        "UT-72": {
+            "title": "Report period with a missing and an impossible date",
+            "input": "from \"\", to \"2026-02-30\"",
+            "expected": "from: Choose a valid date.; to: Choose a valid date.",
+            "actual": "from: Choose a valid date.; to: Choose a valid date.",
+            "pass": true
+        },
+        "UT-73": {
+            "title": "Utilisation",
+            "input": "actual/scheduled minutes: 80/120, 0/60, 66/60, 0/0",
+            "expected": "67; 0; 110; null",
+            "actual": "67; 0; 110; null",
+            "pass": true
+        },
+        "UT-74": {
+            "title": "CSV cells that a spreadsheet would run as a formula",
+            "input": "equipment named: =1+1, \"test\"",
+            "expected": "'=1+1, \"test\"; 1; 1.50; 0.00; 0; 1; 0",
+            "actual": "'=1+1, \"test\"; 1; 1.50; 0.00; 0; 1; 0",
             "pass": true
         }
     }
