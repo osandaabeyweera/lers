@@ -23,6 +23,7 @@ PHPUnit 12 tests, added in Chapter 06, extended in Chapter 08 and again with che
 | `php tools/phpunit.phar --testsuite Unit` | the unit tests only (no database or web server needed) |
 | `php tools/phpunit.phar --testsuite Integration` | the integration tests only (MySQL must be running) |
 | `php tools/phpunit.phar --filter BookingTest` | one test class |
+| `python tests/load/load_test.py` | the load test (about a minute; needs Python, XAMPP and MySQL 8, but no set-up) |
 
 - **Unit tests** (`tests/Unit/`, UT-01 to UT-87) call the rules in `app/Validation.php`, the check-in window, temporary passwords, calendar slots, report figures and log lines directly.
 - **Integration tests** (`tests/Integration/`, IT-01 to IT-123, ST-01 to ST-03) build `lers_test` from
@@ -40,5 +41,8 @@ PHPUnit 12 tests, added in Chapter 06, extended in Chapter 08 and again with che
 - `RegressionTest` has one test for each fault found in Chapter 08; each failed before its fix.
 - `SystemTest` follows a whole job across several signed-in users.
 
-Each run writes its test cases (input, expected result, actual result, Pass/Fail) to
+The load test measures the Chapter 01 targets NFR-06, NFR-09, NFR-10 and NFR-11, on its own temporary MySQL, Apache and copy of the app.
+Its results are in `tests/results/load-test.md`.
+
+Each PHPUnit run writes its test cases (input, expected result, actual result, Pass/Fail) to
 `tests/results/test-cases.md`.
