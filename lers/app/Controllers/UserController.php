@@ -79,8 +79,11 @@ final class UserController
     /** DELETE (soft) */
     public function deactivate(int $id): void
     {
-        $this->act($id, fn (string $name): string =>
-            "$name was deactivated and can no longer sign in." . cancelled_text(UserService::deactivate(Auth::id(), $id)));
+        $this->act($id, function (string $name) use ($id): string {
+            [$cancelled, $closed] = UserService::deactivate(Auth::id(), $id);
+            return "$name was deactivated and can no longer sign in." . cancelled_text($cancelled)
+                . ($closed > 0 ? ' They were checked out of the equipment they were using.' : '');
+        });
     }
 
     public function reactivate(int $id): void

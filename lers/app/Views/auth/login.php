@@ -27,8 +27,9 @@ use App\Core\Csrf;
         <label for="password" class="form-label req">Password</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-lock"></i></span>
-          <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+          <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" aria-describedby="lockHelp" required>
         </div>
+        <div class="form-text" id="lockHelp">After <?= LOGIN_MAX_ATTEMPTS ?> wrong passwords, an account is locked for <?= LOGIN_LOCK_MINUTES ?> minutes.</div>
       </div>
       <button type="submit" class="btn btn-primary w-100 py-2">Sign in</button>
     </form>

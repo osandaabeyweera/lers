@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Core\Auth;
 use App\Core\Database;
+use App\Core\Logger;
 use App\Models\TechnicianScope;
 use App\Models\User;
 use PDO;
@@ -48,6 +49,9 @@ final class UserService
             }
 
             User::update($userId, $data);
+            if ($data['role'] !== $user['role_name']) {
+                self::log('ROLE_CHANGED', $adminId, $userId, "{$user['role_name']} to {$data['role']}");
+            }
             TechnicianScope::save($userId, $data['scope'], $data['owns'], $adminId);
             if (!$leavesLab) {
                 return 0;
@@ -66,14 +70,15 @@ final class UserService
             }
             $password = self::temporaryPassword();
             User::setTemporaryPassword($userId, $password);
+            self::log('PASSWORD_RESET', $adminId, $userId);
             return $password;
         });
     }
 
-    /** @return int how many reservations were cancelled (BR-09) */
-    public static function deactivate(int $adminId, int $userId): int
+    /** @return array{0: int, 1: int} how many reservations were cancelled (BR-09) and open sessions closed */
+    public static function deactivate(int $adminId, int $userId): array
     {
-        return self::change($adminId, $userId, function (PDO $pdo, array $user) use ($adminId, $userId): int {
+        return self::change($adminId, $userId, function (PDO $pdo, array $user) use ($adminId, $userId): array {
             if ($userId === $adminId) {
                 throw new BookingException('You can\'t deactivate your own account.');
             }
@@ -81,19 +86,24 @@ final class UserService
                 throw new BookingException('This account is already deactivated.');
             }
             User::setActive($userId, false);
+            self::log('ACCOUNT_DEACTIVATED', $adminId, $userId);
             RequestService::cancelPending($pdo, $adminId, 'Account deactivated', null, $userId);   // BR-16
-            return ReservationService::cancelUpcoming($pdo, $adminId, 'Account deactivated', null, $userId);
+            return [
+                ReservationService::cancelUpcoming($pdo, $adminId, 'Account deactivated', null, $userId),
+                ReservationService::closeSessions($pdo, $adminId, 'Account deactivated', $userId),
+            ];
         });
     }
 
     /** The user can sign in again. Bookings cancelled earlier are not brought back. */
     public static function reactivate(int $adminId, int $userId): void
     {
-        self::change($adminId, $userId, function (PDO $pdo, array $user) use ($userId): void {
+        self::change($adminId, $userId, function (PDO $pdo, array $user) use ($adminId, $userId): void {
             if ($user['is_active']) {
                 throw new BookingException('This account is already active.');
             }
             User::setActive($userId, true);
+            self::log('ACCOUNT_REACTIVATED', $adminId, $userId);
         });
     }
 
@@ -147,6 +157,12 @@ final class UserService
             }
             return $work($pdo, $users[$userId]);
         });
+    }
+
+    /** Who changed which account, and when (NFR-08). Written only once the change is saved. */
+    private static function log(string $event, int $adminId, int $userId, string $detail = ''): void
+    {
+        Database::afterCommit(fn () => Logger::event($event, $adminId, "user:$userId", $detail));
     }
 
     private static function sorted(array $ids): array

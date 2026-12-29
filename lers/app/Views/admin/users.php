@@ -65,7 +65,7 @@ $pills   = [
 
             $confirm = fn (string $what): array => [
                 'data-bs-toggle' => 'modal', 'data-bs-target' => "#{$what}Modal", 'data-name' => $u['full_name'],
-                'data-action' => url("/admin/users/$id/$what"), 'data-bookings' => $u['upcoming_bookings'],
+                'data-action' => url("/admin/users/$id/$what"), 'data-bookings' => $u['upcoming_bookings'], 'data-checked-in' => (int) $u['is_checked_in'],
             ];
             $edit = ['label' => 'Edit', 'icon' => 'bi-pencil-square', 'attrs' => [
                 'data-bs-toggle' => 'offcanvas', 'data-bs-target' => '#userPanel', 'data-item' => json_encode([
@@ -197,8 +197,11 @@ $pills   = [
       this.querySelector('[data-field="name"]').textContent = data.name;
       const warning = this.querySelector('[data-field="warning"]');
       if (warning) {
-        warning.hidden = n === 0;
-        warning.textContent = n + (n === 1 ? ' upcoming booking' : ' upcoming bookings') + ' will be cancelled.';
+        const text = [];
+        if (n > 0) text.push(n + (n === 1 ? ' upcoming booking' : ' upcoming bookings') + ' will be cancelled.');
+        if (data.checkedIn === '1') text.push('They are using equipment now and will be checked out of it.');
+        warning.hidden = text.length === 0;
+        warning.textContent = text.join(' ');
       }
     });
   });

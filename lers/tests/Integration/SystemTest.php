@@ -42,7 +42,7 @@ final class SystemTest extends IntegrationTestCase
 
         $this->check('ST-01', 'Request, approve, cancel, book again',
             'student requests FM-01; admin approves; researcher tries the same time; student cancels; researcher tries again',
-            ['Booking sent for approval. The slot is reserved for you while the Administrator decides.',
+            ['Booking sent for approval. While you wait, other Students can\'t book this time, but a Researcher still can.',
              'Booking approved. The user now sees it as confirmed.', 'refused',
              'Reservation cancelled. The slot is free for others again.', 'Booking confirmed.'], $steps);
     }
@@ -62,7 +62,7 @@ final class SystemTest extends IntegrationTestCase
         $steps[] = str_contains($student->get('/reservations')->body, $reason) ? 'student sees the reason' : 'reason not shown';
         $steps[] = $this->book($student, '16:00', '17:00');
 
-        $sent = 'Booking sent for approval. The slot is reserved for you while the Administrator decides.';
+        $sent = 'Booking sent for approval. While you wait, other Students can\'t book this time, but a Researcher still can.';
         $this->check('ST-02', 'Request, reject with a reason, request another time',
             'student requests FM-01; admin rejects with a reason; student reads it and requests 16:00',
             [$sent, 'Booking rejected. The slot is free again and the Student sees your message.', 'student sees the reason', $sent], $steps);

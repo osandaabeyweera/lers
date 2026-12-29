@@ -86,7 +86,7 @@ final class HoldTest extends IntegrationTestCase
     {
         $b   = $this->user('student');
         $id  = $this->hold($b, 5);
-        $msg = 'Booking sent for approval. The slot is reserved for you while the Administrator decides.';
+        $msg = 'Booking sent for approval. While you wait, other Students can\'t book this time, but a Researcher still can.';
         $b->follow()->post("/reservations/$id/confirm", ['purpose' => ''])->follow();
         $this->check('IT-80', 'Student holds and confirms high-demand equipment', 'student holds FM-01 tomorrow 10:00–11:00 and confirms',
             [$msg, 'PENDING_APPROVAL'], [$b->message($msg), self::holdState($id)]);
@@ -178,5 +178,17 @@ final class HoldTest extends IntegrationTestCase
         $b->follow()->post("/reservations/$id/confirm", ['purpose' => str_repeat('p', 256)]);
         $this->check('IT-87', 'Purpose that is too long keeps the hold', 'purpose of 256 characters',
             ['HTTP 422', $msg, 'HELD'], ["HTTP {$b->status}", $b->message($msg), self::holdState($id)]);
+    }
+
+    #[TestDox('IT-130 The countdown uses the hold time from config.php')]
+    public function testCountdownLength(): void
+    {
+        $b = $this->browser()->login('researcher@lers.test')->get('/calendar');
+        $b->post('/reservations/hold', ['equipment_id' => 1, 'date' => self::day(4), 'start' => '09:00', 'end' => '10:00'])->follow();
+        preg_match('/--hold-seconds:(\d+);/', $b->body, $m);
+        $css = file_get_contents(APP_ROOT . '/public/assets/css/lers.css');
+        $this->check('IT-130', 'The countdown uses the hold time from config.php', 'HOLD_MINUTES is ' . HOLD_MINUTES . '; the confirm page is opened',
+            [HOLD_MINUTES * 60 . ' seconds on the page', 'no time of its own in lers.css'],
+            [($m[1] ?? 'no') . ' seconds on the page', preg_match('/hold-(tick|bar) \d+s/', $css) ? 'a fixed time in lers.css' : 'no time of its own in lers.css']);
     }
 }

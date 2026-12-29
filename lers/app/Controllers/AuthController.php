@@ -18,6 +18,9 @@ use PDOException;
  */
 final class AuthController
 {
+    /** The hash of a random password nobody knows. Checking it makes an unknown email take as long as a real one. */
+    private const NO_ACCOUNT_HASH = '$2y$12$Jza93XJJDSSbP6YZ9R.6CuvMulpMbbW3IzSss/sXUPuyGwSokbRra';
+
     public function home(): void
     {
         redirect(Auth::check() ? '/dashboard' : '/login');
@@ -40,18 +43,20 @@ final class AuthController
         $error    = null;
         $reason   = '';   // for the event log only; the user must not learn whether the email exists
 
-        $user = $email === '' ? null : User::findByEmail($email);
+        $user    = $email === '' ? null : User::findByEmail($email);
+        $correct = password_verify($password, $user['password_hash'] ?? self::NO_ACCOUNT_HASH);
 
-        if ($user && $user['is_locked']) {
-            $reason = 'account locked';
-            $error  = 'This account is locked for ' . LOGIN_LOCK_MINUTES . ' minutes after too many failed attempts.';
-        } elseif (!$user || !password_verify($password, $user['password_hash'])) {
-            if ($user) {
+        if (!$user || !$correct || $user['is_locked']) {
+            if ($user && !$user['is_locked']) {
                 User::recordFailedLogin((int) $user['user_id']);
             }
-            $reason = $user ? 'wrong password' : 'unknown email';
-            // Same message whether the email or the password was wrong,
-            // so nobody can use the form to find out which emails exist.
+            $reason = match (true) {
+                !$user                    => 'unknown email',
+                (bool) $user['is_locked'] => 'account locked',
+                default                   => 'wrong password',
+            };
+            // Same message for an unknown email, a wrong password and a locked account, so nobody can use
+            // the form to find out which emails exist. The page itself always explains the lock.
             $error = 'Invalid email or password.';
         } elseif (!$user['is_active']) {
             $reason = 'account deactivated';

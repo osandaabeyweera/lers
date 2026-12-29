@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Core\Logger;
 use App\Models\TechnicianScope;
 use App\Models\User;
 use PDO;
@@ -28,6 +29,7 @@ final class QualificationService
             }
             $pdo->prepare('INSERT INTO qualifications (user_id, equipment_id, granted_by) VALUES (?, ?, ?)')
                 ->execute([$userId, $equipmentId, $technicianId]);
+            Database::afterCommit(fn () => Logger::event('QUALIFICATION_GRANTED', $technicianId, "user:$userId", "equipment:$equipmentId"));
             RequestService::cancelPending($pdo, $technicianId, 'Qualification added by a Technician', $equipmentId, $userId);
         });
     }
@@ -47,6 +49,7 @@ final class QualificationService
 
             $pdo->prepare('UPDATE qualifications SET revoked_by = ?, revoked_at = NOW() WHERE qualification_id = ?')
                 ->execute([$technicianId, $id]);
+            Database::afterCommit(fn () => Logger::event('QUALIFICATION_REVOKED', $technicianId, "user:$userId", "equipment:$equipmentId"));
             return ReservationService::cancelUpcoming($pdo, $technicianId, 'Qualification revoked', $equipmentId, $userId);
         });
     }

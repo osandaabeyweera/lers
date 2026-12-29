@@ -24,6 +24,9 @@ final class ReservationService
     public const BLOCKING = "(status IN ('PENDING_APPROVAL','CONFIRMED','IN_USE')
                                OR (status = 'HELD' AND hold_expires_at > NOW()))";
 
+    /** What a Student is told after booking high-demand equipment. A Researcher can still book the time (CR-03). */
+    public const SENT_FOR_APPROVAL = 'Booking sent for approval. While you wait, other Students can\'t book this time, but a Researcher still can.';
+
     /**
      * CR-03: on high-demand equipment a Researcher has priority, so a Student's
      * request that is only PENDING_APPROVAL does not block them. Only bookings
@@ -77,11 +80,13 @@ final class ReservationService
 
                 $pdo->prepare('UPDATE reservations SET status = ?, purpose = ?, hold_expires_at = NULL WHERE reservation_id = ?')
                     ->execute([$status, $purpose, $reservationId]);
+                self::logBooking('BOOKING_MADE', $userId, $reservationId, $status);
                 return $status;
             });
         } catch (BookingException $e) {
             // the transaction was rolled back, so the hold is still there: end it
             self::endHold(Database::get(), $userId, $reservationId);
+            Logger::event('CONFIRM_FAILED', $userId, "reservation:$reservationId", $e->getMessage());
             throw $e;
         }
     }
@@ -109,6 +114,7 @@ final class ReservationService
                 'INSERT INTO reservations (user_id, equipment_id, start_time, end_time, purpose, status)
                  VALUES (?, ?, ?, ?, ?, ?)'
             )->execute([$userId, $equipmentId, $start, $end, $purpose, $status]);
+            self::logBooking('BOOKING_MADE', $userId, (int) $pdo->lastInsertId(), $status);
 
             return $status;
         });
@@ -134,6 +140,7 @@ final class ReservationService
                     SET start_time = ?, end_time = ?, purpose = ?, status = ?, decided_by = NULL, decided_at = NULL
                   WHERE reservation_id = ?'
             )->execute([$start, $end, $purpose, $status, $reservationId]);
+            self::logBooking('BOOKING_CHANGED', $userId, $reservationId, $status);
 
             return $status;
         });
@@ -249,9 +256,7 @@ final class ReservationService
                     : 'You are not checked in to this booking.');
             }
 
-            $pdo->prepare('UPDATE usage_sessions SET check_out_at = NOW() WHERE reservation_id = ? AND check_out_at IS NULL')
-                ->execute([$reservationId]);
-            $pdo->prepare("UPDATE reservations SET status = 'COMPLETED' WHERE reservation_id = ?")->execute([$reservationId]);
+            self::closeSession($pdo, $reservationId);
 
             $stmt = $pdo->prepare('SELECT TIMESTAMPDIFF(MINUTE, check_in_at, check_out_at) FROM usage_sessions WHERE reservation_id = ?');
             $stmt->execute([$reservationId]);
@@ -288,6 +293,38 @@ final class ReservationService
             }
         }
         return $count;
+    }
+
+    /**
+     * Close the sessions a user still has open, at the time of the change. Used when their account is
+     * deactivated: they can't sign in to check out, and nobody else can do it for them (FR-34).
+     * Call it inside a transaction.
+     * @return int how many sessions were closed
+     */
+    public static function closeSessions(PDO $pdo, int $byUserId, string $reason, int $userId): int
+    {
+        // FOR UPDATE reads the newest rows, so a check-in saved a moment ago is not missed
+        $stmt = $pdo->prepare("SELECT reservation_id FROM reservations WHERE user_id = ? AND status = 'IN_USE' FOR UPDATE");
+        $stmt->execute([$userId]);
+        $ids = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($ids as $id) {
+            self::closeSession($pdo, (int) $id);
+            Database::afterCommit(fn () => Logger::event('SESSION_CLOSED', $byUserId, "reservation:$id", $reason));
+        }
+        return count($ids);
+    }
+
+    private static function closeSession(PDO $pdo, int $reservationId): void
+    {
+        $pdo->prepare('UPDATE usage_sessions SET check_out_at = NOW() WHERE reservation_id = ? AND check_out_at IS NULL')
+            ->execute([$reservationId]);
+        $pdo->prepare("UPDATE reservations SET status = 'COMPLETED' WHERE reservation_id = ?")->execute([$reservationId]);
+    }
+
+    /** Written only once the booking is really saved. */
+    private static function logBooking(string $event, int $userId, int $reservationId, string $status): void
+    {
+        Database::afterCommit(fn () => Logger::event($event, $userId, "reservation:$reservationId", $status));
     }
 
     /** BR-07: is check-in 'EARLY', 'OPEN' or 'CLOSED' at the moment $now? Both ends of the window count as open. */

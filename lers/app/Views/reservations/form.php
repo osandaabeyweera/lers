@@ -104,8 +104,39 @@ $message = fn (string $f): string => isset($errors[$f]) ? '<div class="invalid-f
     <div class="alert alert-success d-flex gap-2"><i class="bi bi-check-circle-fill fs-5"></i>
       <div><strong>Booking confirmed</strong><br><span class="small">Equipment that does not need approval is confirmed straight away after the conflict check.</span></div></div>
     <div class="alert alert-warning d-flex gap-2"><i class="bi bi-hourglass-split fs-5"></i>
-      <div><strong>Pending approval</strong><br><span class="small">High-demand equipment booked by a Student goes to the Administrator's queue. The slot stays reserved for you. Researchers are confirmed straight away.</span></div></div>
+      <div><strong>Pending approval</strong><br><span class="small">High-demand equipment booked by a Student goes to the Administrator's queue. While you wait, other Students can't book the time, but a Researcher still can. Researchers are confirmed straight away.</span></div></div>
     <div class="alert alert-danger d-flex gap-2"><i class="bi bi-x-circle-fill fs-5"></i>
       <div><strong>Slot not available</strong><br><span class="small">Someone else already has that time. Choose another time.</span></div></div>
   </div>
 </div>
+<script>
+  // Tells the user straight away when the times can't be right. The server checks everything again.
+  (function () {
+    const now  = '<?= date('Y-m-d H:i') ?>';   // the lab's clock, not the computer's
+    const date = document.getElementById('date'), start = document.getElementById('start'), end = document.getElementById('end');
+
+    function show(field, text) {
+      let message = field.parentElement.querySelector('.invalid-feedback');
+      if (!message) {
+        message = document.createElement('div');
+        message.className = 'invalid-feedback';
+        message.setAttribute('role', 'alert');
+        field.after(message);
+      }
+      message.textContent = text;
+      field.classList.toggle('is-invalid', text !== '');
+    }
+    function check() {
+      show(date, date.value === '' ? 'Choose a valid date.'
+        : date.value + ' ' + start.value <= now ? 'The booking must start in the future.' : '');
+      show(start, '');
+      show(end, end.value <= start.value ? 'The end time must be after the start time.' : '');
+      return document.querySelector('#date.is-invalid, #end.is-invalid');
+    }
+    [date, start, end].forEach(field => field.addEventListener('change', check));
+    date.form.addEventListener('submit', function (event) {
+      const wrong = check();
+      if (wrong) { event.preventDefault(); wrong.focus(); }
+    });
+  })();
+</script>

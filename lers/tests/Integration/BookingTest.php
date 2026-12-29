@@ -45,7 +45,7 @@ final class BookingTest extends IntegrationTestCase
     public function testStudentNeedsApproval(): void
     {
         $b = $this->book($this->browser()->login('student@lers.test'), 5, self::day(1), '14:00', '15:00');
-        $msg = 'Booking sent for approval. The slot is reserved for you while the Administrator decides.';
+        $msg = 'Booking sent for approval. While you wait, other Students can\'t book this time, but a Researcher still can.';
         $this->check('IT-14', 'Student books equipment that needs approval', 'student books FM-01, tomorrow 14:00–15:00',
             [$msg, 'saved as PENDING_APPROVAL'],
             [$b->follow()->message($msg), 'saved as ' . TestApp::value("SELECT status FROM reservations WHERE user_id = 4 AND purpose = 'Integration test'")]);

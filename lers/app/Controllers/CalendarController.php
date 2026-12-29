@@ -103,7 +103,7 @@ final class CalendarController
             $status = ReservationService::confirmHold(Auth::id(), $id, $purpose ?: null);
             flash('success', $status === 'CONFIRMED'
                 ? 'Booking confirmed.'
-                : 'Booking sent for approval. The slot is reserved for you while the Administrator decides.');
+                : ReservationService::SENT_FOR_APPROVAL);
             redirect('/reservations');
         } catch (BookingException $e) {
             flash('warning', $e->getMessage());

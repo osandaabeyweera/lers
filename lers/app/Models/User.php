@@ -86,7 +86,8 @@ final class User
                           JOIN equipment_categories c ON c.category_id = tc.category_id WHERE tc.user_id = u.user_id) AS scope_names,
                        (SELECT GROUP_CONCAT(eo.equipment_id) FROM equipment_owners eo WHERE eo.user_id = u.user_id) AS owned_ids,
                        CASE WHEN NOT u.is_active THEN 'DEACTIVATED' WHEN u.must_reset_password THEN 'MUST_RESET' ELSE 'ACTIVE' END AS state,
-                       (SELECT COUNT(*) FROM reservations WHERE reservations.user_id = u.user_id AND " . Reservation::UPCOMING . ") AS upcoming_bookings
+                       (SELECT COUNT(*) FROM reservations WHERE reservations.user_id = u.user_id AND " . Reservation::UPCOMING . ") AS upcoming_bookings,
+                       EXISTS (SELECT 1 FROM reservations WHERE reservations.user_id = u.user_id AND status = 'IN_USE') AS is_checked_in
                   FROM users u JOIN roles r ON r.role_id = u.role_id
                   LEFT JOIN faculties f ON f.faculty_id = u.faculty_id) AS list
               WHERE (? = '' OR full_name LIKE ? OR email LIKE ?) AND (? = '' OR role_name = ?) AND (? = '' OR state = ?)

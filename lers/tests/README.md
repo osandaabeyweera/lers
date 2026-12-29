@@ -26,7 +26,7 @@ PHPUnit 12 tests, added in Chapter 06, extended in Chapter 08 and again with che
 | `python tests/load/load_test.py` | the load test (about a minute; needs Python, XAMPP and MySQL 8, but no set-up) |
 
 - **Unit tests** (`tests/Unit/`, UT-01 to UT-87) call the rules in `app/Validation.php`, the check-in window, temporary passwords, calendar slots, report figures and log lines directly.
-- **Integration tests** (`tests/Integration/`, IT-01 to IT-123, ST-01 to ST-03) build `lers_test` from
+- **Integration tests** (`tests/Integration/`, IT-01 to IT-130, ST-01 to ST-03) build `lers_test` from
   `database/schema.sql` and `database/seed.sql`, put its rows back before every test, start the app on PHP's built-in
   web server at `127.0.0.1:8765`, and use it through real HTTP requests, the way a browser does.
 

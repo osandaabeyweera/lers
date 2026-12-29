@@ -9,6 +9,7 @@ that continue the Chapter 01 numbering (last baseline IDs: FR-40, BR-11, UC-15, 
 | CR-01 | Self-registration for Lab Users | Implemented (interim) |
 | CR-02 | Default access, equipment requests, technician scope and ownership | Implemented |
 | CR-03 | Researcher priority on high-demand equipment | Implemented |
+| CR-04 | Design changes found when checking the app against Chapter 01 | Implemented |
 
 ---
 
@@ -160,3 +161,17 @@ The Administrator selects **Reject**; the message is pre-filled asking K. Silva 
 so the Student → approval queue → Approve / Reject flow can be shown.
 
 **Future option (not built):** store the suggested time as structured data, so the Student can book it with one click instead of reading it from the message.
+
+---
+
+## CR-04 – Design changes found when checking the app against Chapter 01
+
+**Reason:** the finished app was compared with every Chapter 01 requirement on 30 December 2026 (`requirements-check.md`).
+In these places the app differs from Chapter 01 on purpose.
+
+| ID | Change | Why |
+|----|--------|-----|
+| NFR-16 (withdrawn) | There are no JSON endpoints, so there is no `{success, data, error}` format and no list of error codes. Forms are sent to the server, which answers with a page or a redirect and a plain-language message. The `JsonResponse` class in Chapter 01 (B.1 and B.2.2) was not built. | Every screen works with normal pages, so a second interface would only add code to maintain and secure. |
+| NFR-19 (amended) | A new installation runs **two** scripts: `database/schema.sql` (tables), then `database/seed.sql` (root Administrator and demo data). | The tables can be installed without the demo data, and the automated tests use the same two files. |
+| FR-03 (amended) | The forced password change applies to accounts the Administrator creates or resets. The **seeded demo accounts**, including the root Administrator, are not forced to change their password. | The demo accounts must work straight away with the password written in `seed.sql`. **Before real use, change the Administrator's password and deactivate the other demo accounts.** |
+| FR-34, BR-08 (amended) | When a user is deactivated while checked in, the system checks them out at that moment. | They can no longer sign in to check out, so the session would stay open for ever. |

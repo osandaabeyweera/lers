@@ -139,6 +139,21 @@ final class UserTest extends IntegrationTestCase
              self::cancelled('Account deactivated'), TestApp::value("SELECT COUNT(*) FROM reservations WHERE status = 'PENDING_APPROVAL'") . ' other requests still pending']);
     }
 
+    #[TestDox('IT-125 Admin deactivates a user who is checked in')]
+    public function testDeactivateCheckedIn(): void
+    {
+        TestApp::run("INSERT INTO reservations (user_id, equipment_id, start_time, end_time, status) VALUES (4, 1, NOW() - INTERVAL 20 MINUTE, NOW() + INTERVAL 40 MINUTE, 'IN_USE')");
+        $id = (int) TestApp::db()->lastInsertId();
+        TestApp::run('INSERT INTO usage_sessions (reservation_id, check_in_at) VALUES (?, NOW() - INTERVAL 20 MINUTE)', [$id]);
+        $msg = 'Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled. They were checked out of the equipment they were using.';
+        $b   = $this->admin();
+        $b->post('/admin/users/4/deactivate')->follow();
+        $this->check('IT-125', 'Admin deactivates a user who is checked in', 'Demo Student checked in 20 minutes ago and has one pending request',
+            [$msg, 'COMPLETED', 'used for 20 minutes'],
+            [$b->message($msg), TestApp::value('SELECT status FROM reservations WHERE reservation_id = ?', [$id]),
+             'used for ' . TestApp::value('SELECT TIMESTAMPDIFF(MINUTE, check_in_at, check_out_at) FROM usage_sessions WHERE reservation_id = ?', [$id]) . ' minutes']);
+    }
+
     #[TestDox('IT-73 Admin reactivates a user')]
     public function testReactivate(): void
     {

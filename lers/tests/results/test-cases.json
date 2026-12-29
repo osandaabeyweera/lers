@@ -1,5 +1,5 @@
 {
-    "run": "2026-12-29T23:51:36+05:30",
+    "run": "2026-12-30T00:13:10+05:30",
     "php": "8.5.12",
     "phpunit": "12.5.48",
     "cases": {
@@ -27,8 +27,8 @@
         "IT-04": {
             "title": "Five wrong passwords lock the account",
             "input": "5 wrong passwords, then the correct one",
-            "expected": "This account is locked for 15 minutes after too many failed attempts.; locked_until set",
-            "actual": "This account is locked for 15 minutes after too many failed attempts.; locked_until set",
+            "expected": "Invalid email or password.; locked_until set",
+            "actual": "Invalid email or password.; locked_until set",
             "pass": true
         },
         "IT-05": {
@@ -97,8 +97,8 @@
         "IT-14": {
             "title": "Student books equipment that needs approval",
             "input": "student books FM-01, tomorrow 14:00–15:00",
-            "expected": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; saved as PENDING_APPROVAL",
-            "actual": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; saved as PENDING_APPROVAL",
+            "expected": "Booking sent for approval. While you wait, other Students can't book this time, but a Researcher still can.; saved as PENDING_APPROVAL",
+            "actual": "Booking sent for approval. While you wait, other Students can't book this time, but a Researcher still can.; saved as PENDING_APPROVAL",
             "pass": true
         },
         "IT-15": {
@@ -559,8 +559,8 @@
         "IT-80": {
             "title": "Student holds and confirms high-demand equipment",
             "input": "student holds FM-01 tomorrow 10:00–11:00 and confirms",
-            "expected": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; PENDING_APPROVAL",
-            "actual": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; PENDING_APPROVAL",
+            "expected": "Booking sent for approval. While you wait, other Students can't book this time, but a Researcher still can.; PENDING_APPROVAL",
+            "actual": "Booking sent for approval. While you wait, other Students can't book this time, but a Researcher still can.; PENDING_APPROVAL",
             "pass": true
         },
         "IT-81": {
@@ -629,8 +629,8 @@
         "IT-90": {
             "title": "List of sessions not checked out",
             "input": "one MC-01 session of the student has no check-out",
-            "expected": "Compound Microscope MC-01 | Demo Student student@lers.test | Sun 27 Dec 2026 15:00 – 16:00 | 15:05",
-            "actual": "Compound Microscope MC-01 | Demo Student student@lers.test | Sun 27 Dec 2026 15:00 – 16:00 | 15:05",
+            "expected": "Compound Microscope MC-01 | Demo Student student@lers.test | Mon 28 Dec 2026 15:00 – 16:00 | 15:05",
+            "actual": "Compound Microscope MC-01 | Demo Student student@lers.test | Mon 28 Dec 2026 15:00 – 16:00 | 15:05",
             "pass": true
         },
         "IT-91": {
@@ -685,8 +685,8 @@
         "IT-98": {
             "title": "Booking conflict is logged",
             "input": "student books SP-01 10:30–11:30 over a 10:00–11:00 booking",
-            "expected": "BOOKING_CONFLICT user=4 record=equipment:1 2026-12-30 10:30:00 to 2026-12-30 11:30:00",
-            "actual": "BOOKING_CONFLICT user=4 record=equipment:1 2026-12-30 10:30:00 to 2026-12-30 11:30:00",
+            "expected": "BOOKING_CONFLICT user=4 record=equipment:1 2026-12-31 10:30:00 to 2026-12-31 11:30:00",
+            "actual": "BOOKING_CONFLICT user=4 record=equipment:1 2026-12-31 10:30:00 to 2026-12-31 11:30:00",
             "pass": true
         },
         "IT-99": {
@@ -864,18 +864,67 @@
             "actual": "shown; shown; shown; shown; shown; HTTP 404; HTTP 403",
             "pass": true
         },
+        "IT-124": {
+            "title": "A locked account looks the same as an unknown email",
+            "input": "6 wrong passwords for student@lers.test, and 6 for an email without an account",
+            "expected": "same page; student is locked; After 5 wrong passwords, an account is locked for 15 minutes.",
+            "actual": "same page; student is locked; After 5 wrong passwords, an account is locked for 15 minutes.",
+            "pass": true
+        },
+        "IT-125": {
+            "title": "Admin deactivates a user who is checked in",
+            "input": "Demo Student checked in 20 minutes ago and has one pending request",
+            "expected": "Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled. They were checked out of the equipment they were using.; COMPLETED; used for 20 minutes",
+            "actual": "Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled. They were checked out of the equipment they were using.; COMPLETED; used for 20 minutes",
+            "pass": true
+        },
+        "IT-126": {
+            "title": "Account changes are logged",
+            "input": "admin deactivates M. Fernando (twice), reactivates, resets the password and changes the role",
+            "expected": "ACCOUNT_DEACTIVATED user=1 record=user:6; ACCOUNT_REACTIVATED user=1 record=user:6; PASSWORD_RESET user=1 record=user:6; ROLE_CHANGED user=1 record=user:6 STUDENT to RESEARCHER",
+            "actual": "ACCOUNT_DEACTIVATED user=1 record=user:6; ACCOUNT_REACTIVATED user=1 record=user:6; PASSWORD_RESET user=1 record=user:6; ROLE_CHANGED user=1 record=user:6 STUDENT to RESEARCHER",
+            "pass": true
+        },
+        "IT-127": {
+            "title": "Equipment status changes are logged",
+            "input": "technician: OS-01 (in Maintenance, no bookings) to Available and back; admin: retire OS-01",
+            "expected": "EQUIPMENT_STATUS user=2 record=equipment:4 MAINTENANCE to AVAILABLE; EQUIPMENT_STATUS user=2 record=equipment:4 AVAILABLE to MAINTENANCE; EQUIPMENT_STATUS user=1 record=equipment:4 MAINTENANCE to RETIRED",
+            "actual": "EQUIPMENT_STATUS user=2 record=equipment:4 MAINTENANCE to AVAILABLE; EQUIPMENT_STATUS user=2 record=equipment:4 AVAILABLE to MAINTENANCE; EQUIPMENT_STATUS user=1 record=equipment:4 MAINTENANCE to RETIRED",
+            "pass": true
+        },
+        "IT-128": {
+            "title": "Granting and revoking a qualification is logged",
+            "input": "technician grants SP-01 to Demo Student, then revokes it",
+            "expected": "QUALIFICATION_GRANTED user=2 record=user:4 equipment:1; QUALIFICATION_REVOKED user=2 record=user:4 equipment:1",
+            "actual": "QUALIFICATION_GRANTED user=2 record=user:4 equipment:1; QUALIFICATION_REVOKED user=2 record=user:4 equipment:1",
+            "pass": true
+        },
+        "IT-129": {
+            "title": "Bookings are logged",
+            "input": "researcher books with the form, moves the booking, books on the calendar, then confirms a second hold too late",
+            "expected": "BOOKING_MADE user=3 record=reservation:(first) CONFIRMED; BOOKING_CHANGED user=3 record=reservation:(first) CONFIRMED; BOOKING_MADE user=3 record=reservation:(second) CONFIRMED; CONFIRM_FAILED user=3 record=reservation:(third) Your hold has ended, so the slot was released. Please choose a time again.",
+            "actual": "BOOKING_MADE user=3 record=reservation:(first) CONFIRMED; BOOKING_CHANGED user=3 record=reservation:(first) CONFIRMED; BOOKING_MADE user=3 record=reservation:(second) CONFIRMED; CONFIRM_FAILED user=3 record=reservation:(third) Your hold has ended, so the slot was released. Please choose a time again.",
+            "pass": true
+        },
+        "IT-130": {
+            "title": "The countdown uses the hold time from config.php",
+            "input": "HOLD_MINUTES is 5; the confirm page is opened",
+            "expected": "300 seconds on the page; no time of its own in lers.css",
+            "actual": "300 seconds on the page; no time of its own in lers.css",
+            "pass": true
+        },
         "ST-01": {
             "title": "Request, approve, cancel, book again",
             "input": "student requests FM-01; admin approves; researcher tries the same time; student cancels; researcher tries again",
-            "expected": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking approved. The user now sees it as confirmed.; refused; Reservation cancelled. The slot is free for others again.; Booking confirmed.",
-            "actual": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking approved. The user now sees it as confirmed.; refused; Reservation cancelled. The slot is free for others again.; Booking confirmed.",
+            "expected": "Booking sent for approval. While you wait, other Students can't book this time, but a Researcher still can.; Booking approved. The user now sees it as confirmed.; refused; Reservation cancelled. The slot is free for others again.; Booking confirmed.",
+            "actual": "Booking sent for approval. While you wait, other Students can't book this time, but a Researcher still can.; Booking approved. The user now sees it as confirmed.; refused; Reservation cancelled. The slot is free for others again.; Booking confirmed.",
             "pass": true
         },
         "ST-02": {
             "title": "Request, reject with a reason, request another time",
             "input": "student requests FM-01; admin rejects with a reason; student reads it and requests 16:00",
-            "expected": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. The slot is reserved for you while the Administrator decides.",
-            "actual": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. The slot is reserved for you while the Administrator decides.",
+            "expected": "Booking sent for approval. While you wait, other Students can't book this time, but a Researcher still can.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. While you wait, other Students can't book this time, but a Researcher still can.",
+            "actual": "Booking sent for approval. While you wait, other Students can't book this time, but a Researcher still can.; Booking rejected. The slot is free again and the Student sees your message.; student sees the reason; Booking sent for approval. While you wait, other Students can't book this time, but a Researcher still can.",
             "pass": true
         },
         "ST-03": {

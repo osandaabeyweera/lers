@@ -104,6 +104,70 @@ final class LogTest extends IntegrationTestCase
             ['CANCELLED', []], [TestApp::value('SELECT status FROM reservations WHERE reservation_id = 1'), self::events('SYSTEM_CANCELLED')]);
     }
 
+    #[TestDox('IT-126 Account changes are logged')]
+    public function testAccountChanges(): void
+    {
+        $b = $this->user('admin');
+        $b->post('/admin/users/6/deactivate');
+        $b->post('/admin/users/6/deactivate');   // already deactivated: nothing to log
+        $b->post('/admin/users/6/reactivate');
+        $b->post('/admin/users/6/reset');
+        $b->post('/admin/users/6', ['full_name' => 'M. Fernando', 'email' => 'mfernando@lers.test', 'role' => 'RESEARCHER', 'faculty_id' => 1]);
+        $this->check('IT-126', 'Account changes are logged', 'admin deactivates M. Fernando (twice), reactivates, resets the password and changes the role',
+            ['ACCOUNT_DEACTIVATED user=1 record=user:6', 'ACCOUNT_REACTIVATED user=1 record=user:6', 'PASSWORD_RESET user=1 record=user:6',
+             'ROLE_CHANGED user=1 record=user:6 STUDENT to RESEARCHER'],
+            array_values(array_filter(self::events(), fn (string $e): bool => (bool) preg_match('/^(ACCOUNT|PASSWORD|ROLE)_/', $e))));
+    }
+
+    #[TestDox('IT-127 Equipment status changes are logged')]
+    public function testEquipmentStatus(): void
+    {
+        $tech = $this->user('tech');
+        $tech->post('/tech/equipment-status/4/available');
+        $tech->post('/tech/equipment-status/4/maintenance');
+        $this->user('admin')->post('/admin/equipment/4/retire');
+        $this->check('IT-127', 'Equipment status changes are logged', 'technician: OS-01 (in Maintenance, no bookings) to Available and back; admin: retire OS-01',
+            ['EQUIPMENT_STATUS user=2 record=equipment:4 MAINTENANCE to AVAILABLE', 'EQUIPMENT_STATUS user=2 record=equipment:4 AVAILABLE to MAINTENANCE',
+             'EQUIPMENT_STATUS user=1 record=equipment:4 MAINTENANCE to RETIRED'], self::events('EQUIPMENT_STATUS'));
+    }
+
+    #[TestDox('IT-128 Granting and revoking a qualification is logged')]
+    public function testQualifications(): void
+    {
+        TestApp::run('UPDATE qualifications SET revoked_by = 2, revoked_at = NOW() WHERE user_id = 4 AND equipment_id = 1 AND revoked_at IS NULL');
+        $b = $this->user('tech');
+        $b->post('/tech/qualifications/grant', ['user_id' => 4, 'equipment_id' => 1]);
+        $b->post('/tech/qualifications/revoke', ['user_id' => 4, 'equipment_id' => 1]);
+        $this->check('IT-128', 'Granting and revoking a qualification is logged', 'technician grants SP-01 to Demo Student, then revokes it',
+            ['QUALIFICATION_GRANTED user=2 record=user:4 equipment:1', 'QUALIFICATION_REVOKED user=2 record=user:4 equipment:1'],
+            [...self::events('QUALIFICATION_GRANTED'), ...self::events('QUALIFICATION_REVOKED')]);
+    }
+
+    #[TestDox('IT-129 Bookings are logged')]
+    public function testBookings(): void
+    {
+        $day  = self::day(4);
+        $form = ['equipment_id' => 1, 'date' => $day, 'start' => '09:00', 'end' => '10:00', 'purpose' => ''];
+        $b    = $this->user('researcher');
+        $last = fn (): int => (int) TestApp::value('SELECT MAX(reservation_id) FROM reservations');
+        $b->post('/reservations', $form);
+        $first = $last();
+        $b->post("/reservations/$first", ['start' => '10:00', 'end' => '11:00'] + $form);
+        $b->post('/reservations/hold', ['start' => '13:00', 'end' => '14:00'] + $form);
+        $second = $last();
+        $b->post("/reservations/$second/confirm", ['purpose' => '']);
+        $b->post('/reservations/hold', ['start' => '15:00', 'end' => '16:00'] + $form);
+        $third = $last();
+        TestApp::run('UPDATE reservations SET hold_expires_at = NOW() - INTERVAL 1 SECOND WHERE reservation_id = ?', [$third]);
+        $b->post("/reservations/$third/confirm", ['purpose' => '']);
+        $this->check('IT-129', 'Bookings are logged', 'researcher books with the form, moves the booking, books on the calendar, then confirms a second hold too late',
+            ['BOOKING_MADE user=3 record=reservation:(first) CONFIRMED', 'BOOKING_CHANGED user=3 record=reservation:(first) CONFIRMED',
+             'BOOKING_MADE user=3 record=reservation:(second) CONFIRMED',
+             'CONFIRM_FAILED user=3 record=reservation:(third) Your hold has ended, so the slot was released. Please choose a time again.'],
+            str_replace(["reservation:$first", "reservation:$second", "reservation:$third"], ['reservation:(first)', 'reservation:(second)', 'reservation:(third)'],
+                array_values(array_filter(self::events(), fn (string $e): bool => !str_starts_with($e, 'LOGIN ')))));
+    }
+
     #[TestDox('IT-102 Application error is logged and the user sees a friendly page')]
     public function testError(): void
     {

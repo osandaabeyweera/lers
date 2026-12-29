@@ -12,8 +12,8 @@ $start = strtotime($hold['start_time']);
 <h1 class="h3 page-title mb-3">Confirm your booking</h1>
 <div class="row">
   <div class="col-lg-8 col-xl-7">
-    <!-- The countdown is a CSS animation; the server says how much of the time is already used. -->
-    <div class="hold" style="--hold-elapsed:-<?= HOLD_MINUTES * 60 - $left ?>s">
+    <!-- The countdown is a CSS animation; the server says how long a hold is and how much of it is already used. -->
+    <div class="hold" style="--hold-seconds:<?= HOLD_MINUTES * 60 ?>;--hold-elapsed:-<?= HOLD_MINUTES * 60 - $left ?>s">
       <div class="alert alert-info" id="holdLive">
         <div class="mb-2">Slot held for <strong class="hold-timer" role="timer" aria-live="off"></strong>. Confirm before the time runs out.</div>
         <div class="progress" style="height:6px" role="presentation"><div class="progress-bar hold-bar"></div></div>
@@ -31,7 +31,7 @@ $start = strtotime($hold['start_time']);
           <dt class="col-sm-3">Date</dt><dd class="col-sm-9"><?= e(date('l j F Y', $start)) ?></dd>
           <dt class="col-sm-3">Time</dt><dd class="col-sm-9"><?= e(date('H:i', $start)) ?> – <?= e(substr($hold['end_time'], 11, 5)) ?></dd>
           <dt class="col-sm-3">Approval</dt><dd class="col-sm-9"><?= $needsApproval
-              ? 'The Administrator must approve this booking. The slot stays reserved for you while you wait.'
+              ? 'The Administrator must approve this booking. While you wait, other Students can\'t book this time, but a Researcher still can.'
               : 'Not needed. Your booking is confirmed straight away.' ?></dd>
         </dl>
         <label for="purpose" class="form-label">Purpose of use <span class="text-body-secondary">(optional, shown to the Administrator)</span></label>

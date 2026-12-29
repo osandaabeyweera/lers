@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Core\Logger;
 use App\Models\Equipment;
 use App\Models\TechnicianScope;
 use PDO;
@@ -69,6 +70,7 @@ final class EquipmentService
             }
 
             $pdo->prepare('UPDATE equipment SET status = ? WHERE equipment_id = ?')->execute([$to, $equipmentId]);
+            Database::afterCommit(fn () => Logger::event('EQUIPMENT_STATUS', $byUserId, "equipment:$equipmentId", "$from to $to"));
             if ($to === 'RETIRED') {
                 RequestService::cancelPending($pdo, $byUserId, 'Equipment retired', $equipmentId);   // BR-16
             }

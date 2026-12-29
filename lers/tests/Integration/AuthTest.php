@@ -44,10 +44,30 @@ final class AuthTest extends IntegrationTestCase
             $b->login('student@lers.test', 'wrong-pass1');
         }
         $b->login('student@lers.test');   // now even the right password is refused
-        $msg = 'This account is locked for 15 minutes after too many failed attempts.';
+        $msg = 'Invalid email or password.';   // the lock itself is not mentioned: see IT-124
         $this->check('IT-04', 'Five wrong passwords lock the account', '5 wrong passwords, then the correct one',
             [$msg, 'locked_until set'],
             [$b->message($msg), TestApp::value('SELECT locked_until > NOW() FROM users WHERE user_id = 4') ? 'locked_until set' : 'not locked']);
+    }
+
+    #[TestDox('IT-124 A locked account looks the same as an unknown email')]
+    public function testLockedLooksUnknown(): void
+    {
+        $page = function (string $email): string {
+            $b = $this->browser();
+            for ($i = 0; $i <= LOGIN_MAX_ATTEMPTS; $i++) {
+                $b->login($email, 'wrong-pass1');
+            }
+            return "HTTP {$b->status}" . str_replace($email, '(email)', preg_replace('/name="_csrf" value="\w+"/', '', $b->body));
+        };
+        $real    = $page('student@lers.test');
+        $unknown = $page('nobody@lers.test');
+        $help    = 'After 5 wrong passwords, an account is locked for 15 minutes.';
+        $this->check('IT-124', 'A locked account looks the same as an unknown email', '6 wrong passwords for student@lers.test, and 6 for an email without an account',
+            ['same page', 'student is locked', $help],
+            [$real === $unknown ? 'same page' : 'different pages',
+             TestApp::value('SELECT locked_until > NOW() FROM users WHERE user_id = 4') ? 'student is locked' : 'student is not locked',
+             str_contains($real, $help) ? $help : 'lock not explained']);
     }
 
     #[TestDox('IT-05 Sign in to a deactivated account')]

@@ -120,12 +120,13 @@ label.slot:hover { border-color: var(--lers-teal); background: #F0FDFA; }
 .legend-swatch { display: inline-block; width: 18px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: .3rem; border: 1px solid var(--lers-border); }
 .legend-swatch.selected { background: var(--lers-teal); border-color: var(--lers-teal); }
 
-/* ---------- 5. Five-minute hold countdown (CSS animation only) ----------
-   The server sets --hold-elapsed from hold_expires_at, e.g. -28s = 04:32 left. */
+/* ---------- 5. Hold countdown (CSS animation only) ----------
+   The page sets --hold-seconds from HOLD_MINUTES in config.php, and --hold-elapsed from
+   hold_expires_at, e.g. -28s = 04:32 left of 5 minutes. */
 @property --hold-t { syntax: "<integer>"; inherits: true; initial-value: 0; }
 @property --hold-m { syntax: "<integer>"; inherits: true; initial-value: 0; }
 @property --hold-s { syntax: "<integer>"; inherits: true; initial-value: 0; }
-@keyframes hold-tick { from { --hold-t: 300; } to { --hold-t: 0; } }
+@keyframes hold-tick { from { --hold-t: var(--hold-seconds); } to { --hold-t: 0; } }
 @keyframes hold-bar {
   0% { width: 100%; background-color: var(--lers-teal); }
   70% { background-color: var(--lers-teal); }
@@ -135,14 +136,14 @@ label.slot:hover { border-color: var(--lers-teal); background: #F0FDFA; }
 
 .hold { --hold-elapsed: 0s; }
 .hold-timer {
-  animation: hold-tick 300s linear forwards; animation-delay: var(--hold-elapsed);
+  animation: hold-tick calc(var(--hold-seconds) * 1s) linear forwards; animation-delay: var(--hold-elapsed);
   --hold-m: calc(var(--hold-t) / 60 - 0.5);
   --hold-s: calc(var(--hold-t) - var(--hold-m) * 60);
   counter-reset: hm var(--hold-m) hs var(--hold-s);
   font-variant-numeric: tabular-nums; font-weight: 700;
 }
 .hold-timer::after { content: counter(hm) ":" counter(hs, decimal-leading-zero); }
-.hold-bar { animation: hold-bar 300s linear forwards; animation-delay: var(--hold-elapsed); }
+.hold-bar { animation: hold-bar calc(var(--hold-seconds) * 1s) linear forwards; animation-delay: var(--hold-elapsed); }
 
 /* ---------- 6. Small helpers ---------- */
 .card { border-color: #E2E8F0; }
