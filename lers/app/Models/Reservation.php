@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Database;
+use App\Services\ReservationService;
 
 /**
  * READ queries for `reservations` (CRUD 2).
@@ -30,6 +31,8 @@ final class Reservation
                JOIN equipment e ON e.equipment_id = r.equipment_id
                LEFT JOIN usage_sessions s ON s.reservation_id = r.reservation_id
               WHERE r.user_id = ?
+                -- a hold that was never confirmed was not a booking
+                AND NOT (r.status = 'EXPIRED' AND r.hold_expires_at IS NOT NULL)
               ORDER BY r.start_time DESC"
         );
         $stmt->execute([$userId]);
@@ -78,6 +81,31 @@ final class Reservation
         );
         $stmt->execute([$userId]);
         return $stmt->fetchAll();
+    }
+
+    /** Calendar: every reservation that blocks a slot on this day (BR-04). */
+    public static function blockingOn(string $date): array
+    {
+        $stmt = Database::get()->prepare(
+            'SELECT equipment_id, user_id, start_time, end_time, status FROM reservations
+              WHERE start_time < ? + INTERVAL 1 DAY AND end_time > ? AND ' . ReservationService::BLOCKING
+        );
+        $stmt->execute([$date, $date]);
+        return $stmt->fetchAll();
+    }
+
+    /** The slot held for this user now, with the seconds that are left, or null. */
+    public static function liveHold(int $userId, ?int $id = null): ?array
+    {
+        $stmt = Database::get()->prepare(
+            "SELECT r.reservation_id, r.start_time, r.end_time, e.name AS equipment_name, e.asset_tag, e.location, e.requires_approval,
+                    TIMESTAMPDIFF(SECOND, NOW(), r.hold_expires_at) AS seconds_left
+               FROM reservations r JOIN equipment e ON e.equipment_id = r.equipment_id
+              WHERE r.user_id = ? AND r.status = 'HELD' AND r.hold_expires_at > NOW() AND (? IS NULL OR r.reservation_id = ?)
+              ORDER BY r.reservation_id DESC LIMIT 1"
+        );
+        $stmt->execute([$userId, $id, $id]);
+        return $stmt->fetch() ?: null;
     }
 
     /** Approval queue (FR-27): pending bookings, earliest start first, with who asked and for what. */

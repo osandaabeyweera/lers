@@ -3,9 +3,9 @@
 Written by the last test run (`php tools/phpunit.phar`). Run the tests again rather than editing this file.
 A run of only some tests lists only those.
 
-- Run: Tue 29 Dec 2026, 22:56 (Asia/Colombo)
+- Run: Tue 29 Dec 2026, 23:17 (Asia/Colombo)
 - PHP 8.5.12, PHPUnit 12.5.48
-- 141 cases: 141 passed, 0 failed
+- 157 cases: 157 passed, 0 failed
 
 ## Unit tests
 
@@ -73,6 +73,11 @@ A run of only some tests lists only those.
 | UT-60 | New user: unknown role | valid form with {"role":"OWNER"} | role: Choose a role. | role: Choose a role. | Pass |
 | UT-61 | New user: one-letter name | valid form with {"full_name":" R "} | full_name: Enter the full name (2–100 characters). | full_name: Enter the full name (2–100 characters). | Pass |
 | UT-62 | Temporary passwords follow the password rules | 500 generated passwords | 500 valid; 500 without look-alike characters; 500 different | 500 valid; 500 without look-alike characters; 500 different | Pass |
+| UT-63 | Free day: started slots are past | no bookings; now 09:10 | 08:00: PAST; 09:00: PAST; 09:30: FREE; 17:30: FREE | 08:00: PAST; 09:00: PAST; 09:30: FREE; 17:30: FREE | Pass |
+| UT-64 | Booking blocks only its own slots | user 9 CONFIRMED 10:00–11:00; now 09:10 | 09:30: FREE; 10:00: BOOKED; 10:30: BOOKED; 11:00: FREE | 09:30: FREE; 10:00: BOOKED; 10:30: BOOKED; 11:00: FREE | Pass |
+| UT-65 | Own booking, own hold and another user's hold | user 3 CONFIRMED 10:00–10:30; user 3 HELD 11:00–11:30; user 9 HELD 12:00–12:30; now 09:10 | 10:00: MINE; 11:00: FREE; 12:00: HELD | 10:00: MINE; 11:00: FREE; 12:00: HELD | Pass |
+| UT-66 | Waiting request blocks another Student | user 9 PENDING_APPROVAL 10:00–11:00; now 09:10 | 10:00: BOOKED | 10:00: BOOKED | Pass |
+| UT-67 | Researcher priority over a request, but not over a booking | user 9 PENDING_APPROVAL 10:00–11:00; user 9 CONFIRMED 10:30–11:00; now 09:10 | 10:00: REQUESTED; 10:30: BOOKED | 10:00: REQUESTED; 10:30: BOOKED | Pass |
 
 ## Integration tests
 
@@ -154,6 +159,17 @@ A run of only some tests lists only those.
 | IT-74 | Admin tries to deactivate, reset or demote their own account | requests sent for user 1 by user 1; role Student | You can't deactivate your own account.; To change your own password, use Change Password.; Lab Administrator, admin@lers.test, ADMIN, active | You can't deactivate your own account.; To change your own password, use Change Password.; Lab Administrator, admin@lers.test, ADMIN, active | Pass |
 | IT-75 | Search and filters in the user list | M. Fernando is deactivated, K. Silva must reset; q=silva, role=TECHNICIAN, status=DEACTIVATED, status=MUST_RESET, STUDENT + ACTIVE | K. Silva; Lab Technician; M. Fernando; K. Silva; Demo Student | K. Silva; Lab Technician; M. Fernando; K. Silva; Demo Student | Pass |
 | IT-76 | Other roles send user management requests | technician and researcher each send all six | HTTP 403; 6 accounts; Demo Student, student@lers.test, STUDENT, active | HTTP 403; 6 accounts; Demo Student, student@lers.test, STUDENT, active | Pass |
+| IT-77 | Hold a slot, then confirm it | researcher holds SP-01 tomorrow 10:00–11:00, purpose "Absorbance run" | HELD for 5 minutes; countdown shown; Booking confirmed.; CONFIRMED, Absorbance run | HELD for 5 minutes; countdown shown; Booking confirmed.; CONFIRMED, Absorbance run | Pass |
+| IT-78 | A held slot is closed to other users until it is released | researcher holds SP-01 10:00–11:00; student tries 10:30–11:30, researcher releases, student tries again | This time overlaps another booking for this equipment. Please choose a different time.; shown as held; The slot was released.; EXPIRED; student can hold it | This time overlaps another booking for this equipment. Please choose a different time.; shown as held; The slot was released.; EXPIRED; student can hold it | Pass |
+| IT-79 | Confirming after the hold has ended | hold ended 1 second ago; another user holds the slot; then the first user confirms | other user can hold it; Your hold has ended, so the slot was released. Please choose a time again.; EXPIRED; not listed in My Reservations | other user can hold it; Your hold has ended, so the slot was released. Please choose a time again.; EXPIRED; not listed in My Reservations | Pass |
+| IT-80 | Student holds and confirms high-demand equipment | student holds FM-01 tomorrow 10:00–11:00 and confirms | Booking sent for approval. The slot is reserved for you while the Administrator decides.; PENDING_APPROVAL | Booking sent for approval. The slot is reserved for you while the Administrator decides.; PENDING_APPROVAL | Pass |
+| IT-81 | Qualification revoked while the slot is held | student holds SP-01; the qualification is revoked in the database; student confirms | You are not qualified to use this equipment. A Technician grants qualifications after training.; EXPIRED | You are not qualified to use this equipment. A Technician grants qualifications after training.; EXPIRED | Pass |
+| IT-82 | A new hold replaces the old one | SP-01 10:00–11:00, then SP-01 10:30–12:00, then MC-01 10:00–11:00 | EXPIRED; EXPIRED; HELD | EXPIRED; EXPIRED; HELD | Pass |
+| IT-83 | Confirm or release another user's hold | student sends the researcher's reservation id | Reservation not found.; This slot is not held for you any more.; sent to /calendar; HELD | Reservation not found.; This slot is not held for you any more.; sent to /calendar; HELD | Pass |
+| IT-84 | Two users hold the same slot at the same moment | student holds SP-01 while the researcher's hold for that time is being saved | second request waited; This time overlaps another booking for this equipment. Please choose a different time.; 1 hold | second request waited; This time overlaps another booking for this equipment. Please choose a different time.; 1 hold | Pass |
+| IT-85 | Calendar shows why equipment can't be booked | student opens tomorrow: SP-01, CF-01 (not qualified), OS-01 (maintenance) | 20 slots; 0 slots, Qualification required. Contact a Technician.; 0 slots, Under maintenance | 20 slots; 0 slots, Qualification required. Contact a Technician.; 0 slots, Under maintenance | Pass |
+| IT-86 | Staff can look at the calendar but not hold a slot | administrator and technician | calendar HTTP 200, 0 selectable, hold HTTP 403; calendar HTTP 200, 0 selectable, hold HTTP 403 | calendar HTTP 200, 0 selectable, hold HTTP 403; calendar HTTP 200, 0 selectable, hold HTTP 403 | Pass |
+| IT-87 | Purpose that is too long keeps the hold | purpose of 256 characters | HTTP 422; Keep the purpose to 255 characters or fewer.; HELD | HTTP 422; Keep the purpose to 255 characters or fewer.; HELD | Pass |
 
 ## System tests
 

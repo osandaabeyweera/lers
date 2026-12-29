@@ -15,18 +15,19 @@ $menus = [
         ['/admin/equipment',  'bi-box-seam',    'Equipment'],
         ['/admin/default-access', 'bi-diagram-3', 'Default Access'],
         ['/admin/reports',    'bi-bar-chart',   'Usage Reports'],
+        ['/calendar',         'bi-calendar3',   'Availability'],
     ],
     'TECHNICIAN' => [
         ['/dashboard',             'bi-house',       'Dashboard'],
         ['/tech/qualifications',   'bi-patch-check', 'Qualifications'],
         ['/tech/equipment-status', 'bi-tools',       'Equipment Status'],
+        ['/calendar',              'bi-calendar3',   'Availability'],
     ],
     'LAB_USER' => [
         ['/dashboard',          'bi-house',        'Dashboard'],
-        ['/reservations/new',   'bi-calendar3',    'Book Equipment'],
+        ['/calendar',           'bi-calendar3',    'Book Equipment'],
         ['/reservations',       'bi-list-check',   'My Reservations'],
         ['/qualifications',     'bi-patch-check',  'My Qualifications'],
-        ['/calendar',           'bi-calendar-week', 'Availability'],
     ],
 ];
 $menu   = $menus[Auth::isLabUser() ? 'LAB_USER' : $user['role']];

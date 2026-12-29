@@ -149,10 +149,9 @@ final class Validation
             'date'    => (string) ($in['date'] ?? ''),
             'start'   => (string) ($in['start'] ?? ''),
             'end'     => (string) ($in['end'] ?? ''),
-            'purpose' => trim((string) ($in['purpose'] ?? '')),
         ];
         $slots  = self::slotTimes();
-        $errors = [];
+        [$form['purpose'], $errors] = self::purpose((string) ($in['purpose'] ?? ''));
 
         if ($withEquipment && $form['equipment_id'] <= 0) {
             $errors['equipment_id'] = 'Choose the equipment you want to book.';
@@ -169,9 +168,6 @@ final class Validation
         } elseif (!isset($errors['start']) && $form['end'] <= $form['start']) {
             $errors['end'] = 'The end time must be after the start time.';
         }
-        if (mb_strlen($form['purpose']) > 255) {
-            $errors['purpose'] = 'Keep the purpose to 255 characters or fewer.';
-        }
 
         if ($errors === []) {
             $form['start_at'] = $form['date'] . ' ' . $form['start'] . ':00';
@@ -181,6 +177,13 @@ final class Validation
             }
         }
         return [$form, $errors];
+    }
+
+    /** Purpose of use, optional (FR-22). */
+    public static function purpose(string $purpose): array
+    {
+        $purpose = trim($purpose);
+        return [$purpose, mb_strlen($purpose) > 255 ? ['purpose' => 'Keep the purpose to 255 characters or fewer.'] : []];
     }
 
     /** Rejection message the Administrator writes for the Student (UC-03 3a.3a). */

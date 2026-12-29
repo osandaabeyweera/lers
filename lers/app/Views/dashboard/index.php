@@ -11,10 +11,10 @@ $previewBadge = '<span class="badge rounded-pill bg-info-subtle text-info-emphas
 
   <div class="row g-3 mb-4">
     <div class="col-md-6 col-xl-4">
-      <a class="card h-100 shadow-sm text-decoration-none" href="<?= url('/reservations/new') ?>">
+      <a class="card h-100 shadow-sm text-decoration-none" href="<?= url('/calendar') ?>">
         <div class="card-body"><i class="bi bi-calendar-plus fs-3 text-navy"></i>
           <h2 class="h6 mt-2 mb-1">Book equipment</h2>
-          <p class="small text-body-secondary mb-0">Reserve a time slot on equipment you are qualified for.</p></div>
+          <p class="small text-body-secondary mb-0">See what is free and pick a time slot.</p></div>
       </a>
     </div>
     <div class="col-md-6 col-xl-4">

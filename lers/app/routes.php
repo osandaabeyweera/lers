@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Controllers\ApprovalController;
 use App\Controllers\AuthController;
+use App\Controllers\CalendarController;
 use App\Controllers\DashboardController;
 use App\Controllers\EquipmentController;
 use App\Controllers\PasswordController;
@@ -45,6 +46,13 @@ $router->get('/reservations/{id}/edit',    [ReservationController::class, 'edit'
 $router->post('/reservations/{id}',        [ReservationController::class, 'update']);  // Update
 $router->post('/reservations/{id}/cancel', [ReservationController::class, 'cancel']);  // Delete (soft)
 
+// Availability calendar (every role) and booking with a 5-minute hold (Lab Users; FR-17 – FR-21, UC-02)
+$router->get('/calendar',                   [CalendarController::class, 'index']);
+$router->post('/reservations/hold',         [CalendarController::class, 'hold']);
+$router->get('/reservations/{id}/confirm',  [CalendarController::class, 'showConfirm']);
+$router->post('/reservations/{id}/confirm', [CalendarController::class, 'confirm']);
+$router->post('/reservations/{id}/release', [CalendarController::class, 'release']);
+
 // Check-in and check-out (Researchers and Students; FR-31, FR-32, UC-05)
 $router->post('/reservations/{id}/check-in',  [UsageController::class, 'checkIn']);
 $router->post('/reservations/{id}/check-out', [UsageController::class, 'checkOut']);
@@ -80,4 +88,3 @@ $router->post('/password', [PasswordController::class, 'update']);
 // Finished Chapter 02 screens whose functions come in later chapters (navigable previews)
 $router->get('/admin/reports',          [PreviewController::class, 'reports']);
 $router->get('/admin/default-access',   [PreviewController::class, 'defaultAccess']);   // CR-02
-$router->get('/calendar',               [PreviewController::class, 'calendar']);

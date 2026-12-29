@@ -19,11 +19,6 @@ final class PreviewController
         $this->show(['ADMIN'], 'reports', 'Usage Reports', 'Scheduled-vs-actual and no-show reports (FR-35 – FR-37) are planned for Chapter 09.');
     }
 
-    public function calendar(): void
-    {
-        $this->show(Auth::LAB_USER_ROLES, 'calendar', 'Availability', 'The live availability calendar with 5-minute slot holds (FR-17, FR-20) is planned for Chapter 05. Book now with “Book Equipment”.');
-    }
-
     /** CR-02 / FR-42: rules that grant equipment automatically by faculty, role and year. */
     public function defaultAccess(): void
     {

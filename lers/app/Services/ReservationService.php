@@ -20,7 +20,7 @@ use PDO;
 final class ReservationService
 {
     /** BR-04: reservations in these states block the slot. */
-    private const BLOCKING = "(status IN ('PENDING_APPROVAL','CONFIRMED','IN_USE')
+    public const BLOCKING = "(status IN ('PENDING_APPROVAL','CONFIRMED','IN_USE')
                                OR (status = 'HELD' AND hold_expires_at > NOW()))";
 
     /**
@@ -32,12 +32,76 @@ final class ReservationService
                                          OR (status = 'HELD' AND hold_expires_at > NOW()))";
 
     /**
-     * CREATE a reservation.
+     * Step 1 of booking on the calendar (FR-20): keep the slot for 5 minutes while the user confirms.
+     * The same rules are checked as for a booking. A user has one hold at a time: a new one replaces the old one.
+     * @return int the reservation id
+     */
+    public static function hold(int $userId, int $equipmentId, string $start, string $end): int
+    {
+        return Database::transaction(function (PDO $pdo) use ($userId, $equipmentId, $start, $end): int {
+            self::lockEquipment($pdo, $equipmentId);
+            self::endHolds($pdo, $userId);
+            self::lockAndCheck($pdo, $userId, $equipmentId, $start, $end, 0);
+
+            $pdo->prepare(
+                "INSERT INTO reservations (user_id, equipment_id, start_time, end_time, status, hold_expires_at)
+                 VALUES (?, ?, ?, ?, 'HELD', NOW() + INTERVAL " . HOLD_MINUTES . ' MINUTE)'
+            )->execute([$userId, $equipmentId, $start, $end]);
+            return (int) $pdo->lastInsertId();
+        });
+    }
+
+    /**
+     * Step 2 (FR-21): in a new transaction, check that the hold is still valid and every booking rule
+     * again, then make it a booking. If a rule fails now, the hold ends and the slot is free (UC-02 8a).
+     * @return string CONFIRMED or PENDING_APPROVAL, as for book()
+     */
+    public static function confirmHold(int $userId, int $reservationId, ?string $purpose): string
+    {
+        $equipmentId = self::equipmentOf($reservationId);
+        try {
+            return Database::transaction(function (PDO $pdo) use ($userId, $reservationId, $equipmentId, $purpose): string {
+                self::lockEquipment($pdo, $equipmentId);
+                $r = self::lockOwn($pdo, $userId, $reservationId);
+                if (in_array($r['status'], ['CONFIRMED', 'PENDING_APPROVAL'], true)) {
+                    throw new BookingException('This booking was already made. You can see it in My Reservations.');
+                }
+                if ($r['status'] !== 'HELD' || strtotime($r['hold_expires_at']) <= time()) {
+                    throw new BookingException('Your hold has ended, so the slot was released. Please choose a time again.');
+                }
+                if (strtotime($r['start_time']) <= time()) {
+                    throw new BookingException('The start time has passed. Please choose a later time.');
+                }
+                $status = self::lockAndCheck($pdo, $userId, $equipmentId, $r['start_time'], $r['end_time'], $reservationId);
+
+                $pdo->prepare('UPDATE reservations SET status = ?, purpose = ?, hold_expires_at = NULL WHERE reservation_id = ?')
+                    ->execute([$status, $purpose, $reservationId]);
+                return $status;
+            });
+        } catch (BookingException $e) {
+            // the transaction was rolled back, so the hold is still there: end it
+            self::endHold(Database::get(), $userId, $reservationId);
+            throw $e;
+        }
+    }
+
+    /** The user gives the slot back before the 5 minutes are over (UC-02 7a). */
+    public static function releaseHold(int $userId, int $reservationId): void
+    {
+        if (!self::endHold(Database::get(), $userId, $reservationId)) {
+            throw new BookingException('This slot is not held for you any more.');
+        }
+    }
+
+    /**
+     * CREATE a reservation in one step (the booking form).
      * @return string the new status: CONFIRMED, or PENDING_APPROVAL when a Student books flagged equipment (BR-05, CR-03)
      */
     public static function book(int $userId, int $equipmentId, string $start, string $end, ?string $purpose): string
     {
         return Database::transaction(function (PDO $pdo) use ($userId, $equipmentId, $start, $end, $purpose): string {
+            self::lockEquipment($pdo, $equipmentId);
+            self::endHolds($pdo, $userId);   // a slot they held on the calendar must not block their own booking
             $status = self::lockAndCheck($pdo, $userId, $equipmentId, $start, $end, 0);
 
             $pdo->prepare(
@@ -61,6 +125,7 @@ final class ReservationService
             // same lock order as decide(): equipment first, then the reservation. The other way round can deadlock.
             self::lockEquipment($pdo, $equipmentId);
             self::findChangeable($pdo, $userId, $reservationId);
+            self::endHolds($pdo, $userId);
             $status = self::lockAndCheck($pdo, $userId, $equipmentId, $start, $end, $reservationId);
 
             $pdo->prepare(
@@ -301,6 +366,24 @@ final class ReservationService
     private static function lockEquipment(PDO $pdo, int $equipmentId): void
     {
         $pdo->prepare('SELECT equipment_id FROM equipment WHERE equipment_id = ? FOR UPDATE')->execute([$equipmentId]);
+    }
+
+    /** End all of the user's holds. Call it after lockEquipment(): its SELECT fixes what the transaction can see. */
+    private static function endHolds(PDO $pdo, int $userId): void
+    {
+        $stmt = $pdo->prepare("SELECT reservation_id FROM reservations WHERE user_id = ? AND status = 'HELD'");
+        $stmt->execute([$userId]);
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            self::endHold($pdo, $userId, (int) $id);
+        }
+    }
+
+    /** HELD → EXPIRED for one hold. @return bool false if it was not a hold of this user */
+    private static function endHold(PDO $pdo, int $userId, int $reservationId): bool
+    {
+        $stmt = $pdo->prepare("UPDATE reservations SET status = 'EXPIRED' WHERE reservation_id = ? AND user_id = ? AND status = 'HELD'");
+        $stmt->execute([$reservationId, $userId]);
+        return $stmt->rowCount() > 0;
     }
 
     // ------------------------------------------------------------------ rules

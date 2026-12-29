@@ -40,9 +40,10 @@ final class Equipment
         return $stmt->fetch() ?: null;
     }
 
-    /** Equipment for the booking form, with whether this user is qualified for each item. */
-    public static function bookableFor(int $userId): array
+    /** Equipment for the calendar and the booking form, with whether this user is qualified for each item. */
+    public static function bookableFor(int $userId, string $text = '', string $category = ''): array
     {
+        $like = '%' . $text . '%';
         $stmt = Database::get()->prepare(
             "SELECT e.equipment_id, e.asset_tag, e.name, e.location, e.status, e.requires_approval,
                     (q.qualification_id IS NOT NULL) AS qualified
@@ -50,9 +51,10 @@ final class Equipment
                LEFT JOIN qualifications q
                       ON q.equipment_id = e.equipment_id AND q.user_id = ? AND q.revoked_at IS NULL
               WHERE e.status <> 'RETIRED'
-              ORDER BY e.name"
+                AND (? = '' OR e.name LIKE ? OR e.asset_tag LIKE ?) AND (? = '' OR e.category = ?)
+              ORDER BY e.name, e.asset_tag"
         );
-        $stmt->execute([$userId]);
+        $stmt->execute([$userId, $text, $like, $like, $category, $category]);
         return $stmt->fetchAll();
     }
 

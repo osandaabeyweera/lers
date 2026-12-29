@@ -1,5 +1,5 @@
 {
-    "run": "2026-12-29T22:56:46+05:30",
+    "run": "2026-12-29T23:17:26+05:30",
     "php": "8.5.12",
     "phpunit": "12.5.48",
     "cases": {
@@ -535,6 +535,83 @@
             "actual": "HTTP 403; 6 accounts; Demo Student, student@lers.test, STUDENT, active",
             "pass": true
         },
+        "IT-77": {
+            "title": "Hold a slot, then confirm it",
+            "input": "researcher holds SP-01 tomorrow 10:00–11:00, purpose \"Absorbance run\"",
+            "expected": "HELD for 5 minutes; countdown shown; Booking confirmed.; CONFIRMED, Absorbance run",
+            "actual": "HELD for 5 minutes; countdown shown; Booking confirmed.; CONFIRMED, Absorbance run",
+            "pass": true
+        },
+        "IT-78": {
+            "title": "A held slot is closed to other users until it is released",
+            "input": "researcher holds SP-01 10:00–11:00; student tries 10:30–11:30, researcher releases, student tries again",
+            "expected": "This time overlaps another booking for this equipment. Please choose a different time.; shown as held; The slot was released.; EXPIRED; student can hold it",
+            "actual": "This time overlaps another booking for this equipment. Please choose a different time.; shown as held; The slot was released.; EXPIRED; student can hold it",
+            "pass": true
+        },
+        "IT-79": {
+            "title": "Confirming after the hold has ended",
+            "input": "hold ended 1 second ago; another user holds the slot; then the first user confirms",
+            "expected": "other user can hold it; Your hold has ended, so the slot was released. Please choose a time again.; EXPIRED; not listed in My Reservations",
+            "actual": "other user can hold it; Your hold has ended, so the slot was released. Please choose a time again.; EXPIRED; not listed in My Reservations",
+            "pass": true
+        },
+        "IT-80": {
+            "title": "Student holds and confirms high-demand equipment",
+            "input": "student holds FM-01 tomorrow 10:00–11:00 and confirms",
+            "expected": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; PENDING_APPROVAL",
+            "actual": "Booking sent for approval. The slot is reserved for you while the Administrator decides.; PENDING_APPROVAL",
+            "pass": true
+        },
+        "IT-81": {
+            "title": "Qualification revoked while the slot is held",
+            "input": "student holds SP-01; the qualification is revoked in the database; student confirms",
+            "expected": "You are not qualified to use this equipment. A Technician grants qualifications after training.; EXPIRED",
+            "actual": "You are not qualified to use this equipment. A Technician grants qualifications after training.; EXPIRED",
+            "pass": true
+        },
+        "IT-82": {
+            "title": "A new hold replaces the old one",
+            "input": "SP-01 10:00–11:00, then SP-01 10:30–12:00, then MC-01 10:00–11:00",
+            "expected": "EXPIRED; EXPIRED; HELD",
+            "actual": "EXPIRED; EXPIRED; HELD",
+            "pass": true
+        },
+        "IT-83": {
+            "title": "Confirm or release another user's hold",
+            "input": "student sends the researcher's reservation id",
+            "expected": "Reservation not found.; This slot is not held for you any more.; sent to /calendar; HELD",
+            "actual": "Reservation not found.; This slot is not held for you any more.; sent to /calendar; HELD",
+            "pass": true
+        },
+        "IT-84": {
+            "title": "Two users hold the same slot at the same moment",
+            "input": "student holds SP-01 while the researcher's hold for that time is being saved",
+            "expected": "second request waited; This time overlaps another booking for this equipment. Please choose a different time.; 1 hold",
+            "actual": "second request waited; This time overlaps another booking for this equipment. Please choose a different time.; 1 hold",
+            "pass": true
+        },
+        "IT-85": {
+            "title": "Calendar shows why equipment can't be booked",
+            "input": "student opens tomorrow: SP-01, CF-01 (not qualified), OS-01 (maintenance)",
+            "expected": "20 slots; 0 slots, Qualification required. Contact a Technician.; 0 slots, Under maintenance",
+            "actual": "20 slots; 0 slots, Qualification required. Contact a Technician.; 0 slots, Under maintenance",
+            "pass": true
+        },
+        "IT-86": {
+            "title": "Staff can look at the calendar but not hold a slot",
+            "input": "administrator and technician",
+            "expected": "calendar HTTP 200, 0 selectable, hold HTTP 403; calendar HTTP 200, 0 selectable, hold HTTP 403",
+            "actual": "calendar HTTP 200, 0 selectable, hold HTTP 403; calendar HTTP 200, 0 selectable, hold HTTP 403",
+            "pass": true
+        },
+        "IT-87": {
+            "title": "Purpose that is too long keeps the hold",
+            "input": "purpose of 256 characters",
+            "expected": "HTTP 422; Keep the purpose to 255 characters or fewer.; HELD",
+            "actual": "HTTP 422; Keep the purpose to 255 characters or fewer.; HELD",
+            "pass": true
+        },
         "ST-01": {
             "title": "Request, approve, cancel, book again",
             "input": "student requests FM-01; admin approves; researcher tries the same time; student cancels; researcher tries again",
@@ -988,6 +1065,41 @@
             "input": "500 generated passwords",
             "expected": "500 valid; 500 without look-alike characters; 500 different",
             "actual": "500 valid; 500 without look-alike characters; 500 different",
+            "pass": true
+        },
+        "UT-63": {
+            "title": "Free day: started slots are past",
+            "input": "no bookings; now 09:10",
+            "expected": "08:00: PAST; 09:00: PAST; 09:30: FREE; 17:30: FREE",
+            "actual": "08:00: PAST; 09:00: PAST; 09:30: FREE; 17:30: FREE",
+            "pass": true
+        },
+        "UT-64": {
+            "title": "Booking blocks only its own slots",
+            "input": "user 9 CONFIRMED 10:00–11:00; now 09:10",
+            "expected": "09:30: FREE; 10:00: BOOKED; 10:30: BOOKED; 11:00: FREE",
+            "actual": "09:30: FREE; 10:00: BOOKED; 10:30: BOOKED; 11:00: FREE",
+            "pass": true
+        },
+        "UT-65": {
+            "title": "Own booking, own hold and another user's hold",
+            "input": "user 3 CONFIRMED 10:00–10:30; user 3 HELD 11:00–11:30; user 9 HELD 12:00–12:30; now 09:10",
+            "expected": "10:00: MINE; 11:00: FREE; 12:00: HELD",
+            "actual": "10:00: MINE; 11:00: FREE; 12:00: HELD",
+            "pass": true
+        },
+        "UT-66": {
+            "title": "Waiting request blocks another Student",
+            "input": "user 9 PENDING_APPROVAL 10:00–11:00; now 09:10",
+            "expected": "10:00: BOOKED",
+            "actual": "10:00: BOOKED",
+            "pass": true
+        },
+        "UT-67": {
+            "title": "Researcher priority over a request, but not over a booking",
+            "input": "user 9 PENDING_APPROVAL 10:00–11:00; user 9 CONFIRMED 10:30–11:00; now 09:10",
+            "expected": "10:00: REQUESTED; 10:30: BOOKED",
+            "actual": "10:00: REQUESTED; 10:30: BOOKED",
             "pass": true
         }
     }

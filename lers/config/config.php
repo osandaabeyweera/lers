@@ -22,6 +22,9 @@ const LAB_OPEN     = '08:00';
 const LAB_CLOSE    = '18:00';
 const SLOT_MINUTES = 30;
 
+// BR-03: how long a slot picked on the calendar is held. The countdown in lers.css also uses 5 minutes (300s).
+const HOLD_MINUTES = 5;
+
 // BR-07: check-in opens 10 minutes before the start and closes 15 minutes after it
 const CHECKIN_EARLY_MINUTES = 10;
 const CHECKIN_GRACE_MINUTES = 15;

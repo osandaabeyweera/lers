@@ -27,7 +27,7 @@ foreach ($qualifications as $q) {
         'details' => 'Granted ' . date('j M Y', strtotime($q['granted_at']))
                    . ($q['status'] === 'MAINTENANCE' ? ' · currently under maintenance' : ''),
         'actions' => [['label' => 'Book this equipment', 'icon' => 'bi-calendar-plus',
-                       'href' => url('/reservations/new?equipment=' . $q['equipment_id'])]],
+                       'href' => url('/calendar?q=' . rawurlencode($q['asset_tag']))]],
     ];
 }
 $rows[] = ['status' => 'REQUEST', 'sample' => true, 'equipment' => 'PCR Thermocycler PC-03', 'location' => 'Lab B – Room 110',

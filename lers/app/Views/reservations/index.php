@@ -35,6 +35,8 @@ $table = function (array $rows, bool $withActions): void { ?>
                             'data-what'   => $what,
                         ]],
                     ], 'Actions for ' . $what) ?>
+                  <?php elseif ($r['status'] === 'HELD'): ?>
+                    <a class="btn btn-sm btn-outline-primary" href="<?= url("/reservations/{$r['reservation_id']}/confirm") ?>">Finish booking</a>
                   <?php else: ?>
                     <span class="text-body-secondary">—</span>
                   <?php endif; ?>
@@ -50,12 +52,12 @@ $table = function (array $rows, bool $withActions): void { ?>
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 page-title mb-0">My reservations</h1>
-  <a class="btn btn-primary" href="<?= url('/reservations/new') ?>"><i class="bi bi-plus-lg me-1"></i>Book equipment</a>
+  <a class="btn btn-primary" href="<?= url('/calendar') ?>"><i class="bi bi-plus-lg me-1"></i>Book equipment</a>
 </div>
 
 <h2 class="h5 mb-3">Upcoming</h2>
 <?php if ($upcoming === []): ?>
-  <p class="text-body-secondary">You have no upcoming reservations. <a href="<?= url('/reservations/new') ?>">Book equipment</a></p>
+  <p class="text-body-secondary">You have no upcoming reservations. <a href="<?= url('/calendar') ?>">Book equipment</a></p>
 <?php else: $table($upcoming, true); endif; ?>
 
 <h2 class="h5 mt-4 mb-3">Past</h2>

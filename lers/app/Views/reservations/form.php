@@ -21,6 +21,7 @@ $message = fn (string $f): string => isset($errors[$f]) ? '<div class="invalid-f
       </div>
     <?php endif; ?>
 
+    <?php if (!$isEdit): ?><p><a href="<?= url('/calendar') ?>">Pick a time on the calendar instead</a></p><?php endif; ?>
     <form class="card shadow-sm" method="post" novalidate
           action="<?= url($isEdit ? '/reservations/' . $reservation['reservation_id'] : '/reservations') ?>">
       <?= Csrf::field() ?>

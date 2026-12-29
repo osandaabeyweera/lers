@@ -84,11 +84,12 @@ body { background: var(--lers-bg); }
 .status-rejected, .status-no-show, .status-cancelled, .status-revoked, .status-deactivated
   { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; }
 
-/* ---------- 4. Availability calendar (pure CSS slot picker) ---------- */
-.cal { table-layout: fixed; min-width: 960px; margin: 0; }
-.cal th, .cal td { padding: 2px; vertical-align: middle; }
+/* ---------- 4. Availability calendar (slot picker; the selection rules are in calendar/index.php) ---------- */
+.cal { table-layout: fixed; min-width: 960px; margin: 0; position: relative; }   /* relative: keeps the hidden labels inside the scroll area */
+.table.cal > * > tr > * { padding: 2px; vertical-align: middle; }
 .cal thead th { font-size: .7rem; font-weight: 600; color: #475569; text-align: left; }
-.cal .eq-col { width: 230px; padding: .35rem .5rem; }
+.table.cal > * > tr > .eq-col { width: 230px; padding: .35rem .5rem; position: sticky; left: 0; z-index: 1; }   /* the name stays visible when the slots scroll */
+@media (max-width: 575.98px) { .table.cal > * > tr > .eq-col { width: 140px; } }
 .cal .eq-name { font-weight: 600; font-size: .9rem; line-height: 1.2; }
 .cal .eq-meta { font-size: .72rem; color: #64748B; }
 
@@ -109,6 +110,8 @@ label.slot:hover { border-color: var(--lers-teal); background: #F0FDFA; }
   background: repeating-linear-gradient(45deg, #CBD5E1 0 4px, #fff 4px 8px);
   cursor: not-allowed;
 }
+.slot-mine { background: var(--lers-teal-soft); border-color: var(--lers-teal); cursor: not-allowed; }
+.slot-requested { background: #FEF3C7; border-color: #FCD34D; }
 .slot-past { background: #F1F5F9; border-style: dashed; cursor: not-allowed; }
 .cal-blocked {
   background: #F1F5F9; color: #475569; font-size: .85rem; text-align: center;
@@ -117,17 +120,8 @@ label.slot:hover { border-color: var(--lers-teal); background: #F0FDFA; }
 .legend-swatch { display: inline-block; width: 18px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: .3rem; border: 1px solid var(--lers-border); }
 .legend-swatch.selected { background: var(--lers-teal); border-color: var(--lers-teal); }
 
-/* Live selection count and "Hold" button state, without JavaScript:
-   CSS counters count the checked slots, :has() reacts to "nothing selected". */
-.booking-form { counter-reset: picked; }
-.booking-form .btn-check:checked { counter-increment: picked; }
-.picked-count::before { content: counter(picked); font-weight: 700; }
-.booking-form:not(:has(.btn-check:checked)) .btn-hold { pointer-events: none; opacity: .5; }
-.booking-form:not(:has(.btn-check:checked)) .picked-some,
-.booking-form:has(.btn-check:checked) .picked-none { display: none; }
-
 /* ---------- 5. Five-minute hold countdown (CSS animation only) ----------
-   The server will set --hold-elapsed from hold_expires_at, e.g. -28s = 04:32 left. */
+   The server sets --hold-elapsed from hold_expires_at, e.g. -28s = 04:32 left. */
 @property --hold-t { syntax: "<integer>"; inherits: true; initial-value: 0; }
 @property --hold-m { syntax: "<integer>"; inherits: true; initial-value: 0; }
 @property --hold-s { syntax: "<integer>"; inherits: true; initial-value: 0; }
@@ -138,8 +132,6 @@ label.slot:hover { border-color: var(--lers-teal); background: #F0FDFA; }
   85% { background-color: #D97706; }
   100% { width: 0%; background-color: #B91C1C; }
 }
-@keyframes hold-reveal { to { display: block; } }
-@keyframes hold-conceal { to { display: none; } }
 
 .hold { --hold-elapsed: 0s; }
 .hold-timer {
@@ -151,8 +143,6 @@ label.slot:hover { border-color: var(--lers-teal); background: #F0FDFA; }
 }
 .hold-timer::after { content: counter(hm) ":" counter(hs, decimal-leading-zero); }
 .hold-bar { animation: hold-bar 300s linear forwards; animation-delay: var(--hold-elapsed); }
-.hold-expired { display: none; animation: hold-reveal 1ms forwards; animation-delay: calc(300s + var(--hold-elapsed)); }
-.hold-live { animation: hold-conceal 1ms forwards; animation-delay: calc(300s + var(--hold-elapsed)); }
 
 /* ---------- 6. Small helpers ---------- */
 .card { border-color: #E2E8F0; }
