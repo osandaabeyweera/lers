@@ -1,5 +1,5 @@
 {
-    "run": "2026-12-29T22:38:07+05:30",
+    "run": "2026-12-29T22:56:46+05:30",
     "php": "8.5.12",
     "phpunit": "12.5.48",
     "cases": {
@@ -458,6 +458,83 @@
             "actual": "HTTP 403; 0 active; AVAILABLE; MAINTENANCE",
             "pass": true
         },
+        "IT-66": {
+            "title": "Admin creates a Technician, who signs in and sets a password",
+            "input": "name \"Ruwan Fernando\", email \"Ruwan@LERS.test\", role Technician",
+            "expected": "Account created for Ruwan Fernando.; (none shown); must reset 1, created by 1; sent to /password; Technician page HTTP 200",
+            "actual": "Account created for Ruwan Fernando.; (none shown); must reset 1, created by 1; sent to /password; Technician page HTTP 200",
+            "pass": true
+        },
+        "IT-67": {
+            "title": "Admin uses an email that is taken",
+            "input": "new user, then an edit, both with the student's email",
+            "expected": "HTTP 422 An account with this email already exists.; HTTP 422 An account with this email already exists.; 6 accounts; Demo Researcher, researcher@lers.test, RESEARCHER, active",
+            "actual": "HTTP 422 An account with this email already exists.; HTTP 422 An account with this email already exists.; 6 accounts; Demo Researcher, researcher@lers.test, RESEARCHER, active",
+            "pass": true
+        },
+        "IT-68": {
+            "title": "Admin edits a user",
+            "input": "Demo Student: new name, email and role Researcher; one pending request",
+            "expected": "Nimali Perera was updated.; Nimali Perera, nimali@lers.test, RESEARCHER, active; request PENDING_APPROVAL",
+            "actual": "Nimali Perera was updated.; Nimali Perera, nimali@lers.test, RESEARCHER, active; request PENDING_APPROVAL",
+            "pass": true
+        },
+        "IT-69": {
+            "title": "Admin makes a signed-in Student a Technician",
+            "input": "the student stays signed in and opens My Reservations, then Qualifications",
+            "expected": "HTTP 200; Demo Student was updated. 1 upcoming booking was cancelled.; HTTP 403; HTTP 200; 1 cancelled",
+            "actual": "HTTP 200; Demo Student was updated. 1 upcoming booking was cancelled.; HTTP 403; HTTP 200; 1 cancelled",
+            "pass": true
+        },
+        "IT-70": {
+            "title": "Role change while the user is checked in",
+            "input": "Demo Student is using SP-01; new role Administrator",
+            "expected": "This user is checked in to equipment now. Change the role after they check out.; Demo Student, student@lers.test, STUDENT, active; 0 cancelled",
+            "actual": "This user is checked in to equipment now. Change the role after they check out.; Demo Student, student@lers.test, STUDENT, active; 0 cancelled",
+            "pass": true
+        },
+        "IT-71": {
+            "title": "Admin resets the password of a locked account",
+            "input": "student is locked out and also signed in elsewhere; then signs in with the old and the new password",
+            "expected": "The password for Demo Student was reset.; open session sent to /password; Invalid email or password.; new password accepted; then sent to /password",
+            "actual": "The password for Demo Student was reset.; open session sent to /password; Invalid email or password.; new password accepted; then sent to /password",
+            "pass": true
+        },
+        "IT-72": {
+            "title": "Admin deactivates a signed-in user",
+            "input": "Demo Student has one pending request and is signed in",
+            "expected": "Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled.; open session sent to /login; This account has been deactivated. Please contact the Lab Administrator.; This account has been deactivated. Please contact the Lab Administrator.; 1 cancelled; 2 other requests still pending",
+            "actual": "Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled.; open session sent to /login; This account has been deactivated. Please contact the Lab Administrator.; This account has been deactivated. Please contact the Lab Administrator.; 1 cancelled; 2 other requests still pending",
+            "pass": true
+        },
+        "IT-73": {
+            "title": "Admin reactivates a user",
+            "input": "deactivate Demo Student, reactivate, then the student signs in",
+            "expected": "Demo Student can sign in again.; sent to /dashboard; 1 cancelled",
+            "actual": "Demo Student can sign in again.; sent to /dashboard; 1 cancelled",
+            "pass": true
+        },
+        "IT-74": {
+            "title": "Admin tries to deactivate, reset or demote their own account",
+            "input": "requests sent for user 1 by user 1; role Student",
+            "expected": "You can't deactivate your own account.; To change your own password, use Change Password.; Lab Administrator, admin@lers.test, ADMIN, active",
+            "actual": "You can't deactivate your own account.; To change your own password, use Change Password.; Lab Administrator, admin@lers.test, ADMIN, active",
+            "pass": true
+        },
+        "IT-75": {
+            "title": "Search and filters in the user list",
+            "input": "M. Fernando is deactivated, K. Silva must reset; q=silva, role=TECHNICIAN, status=DEACTIVATED, status=MUST_RESET, STUDENT + ACTIVE",
+            "expected": "K. Silva; Lab Technician; M. Fernando; K. Silva; Demo Student",
+            "actual": "K. Silva; Lab Technician; M. Fernando; K. Silva; Demo Student",
+            "pass": true
+        },
+        "IT-76": {
+            "title": "Other roles send user management requests",
+            "input": "technician and researcher each send all six",
+            "expected": "HTTP 403; 6 accounts; Demo Student, student@lers.test, STUDENT, active",
+            "actual": "HTTP 403; 6 accounts; Demo Student, student@lers.test, STUDENT, active",
+            "pass": true
+        },
         "ST-01": {
             "title": "Request, approve, cancel, book again",
             "input": "student requests FM-01; admin approves; researcher tries the same time; student cancels; researcher tries again",
@@ -876,6 +953,41 @@
             "input": "booking starts 10:00, now 10:15:01",
             "expected": "CLOSED",
             "actual": "CLOSED",
+            "pass": true
+        },
+        "UT-58": {
+            "title": "New user: valid Technician",
+            "input": "valid form",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-59": {
+            "title": "New user: valid Administrator",
+            "input": "valid form with {\"role\":\"ADMIN\"}",
+            "expected": "No errors",
+            "actual": "No errors",
+            "pass": true
+        },
+        "UT-60": {
+            "title": "New user: unknown role",
+            "input": "valid form with {\"role\":\"OWNER\"}",
+            "expected": "role: Choose a role.",
+            "actual": "role: Choose a role.",
+            "pass": true
+        },
+        "UT-61": {
+            "title": "New user: one-letter name",
+            "input": "valid form with {\"full_name\":\" R \"}",
+            "expected": "full_name: Enter the full name (2–100 characters).",
+            "actual": "full_name: Enter the full name (2–100 characters).",
+            "pass": true
+        },
+        "UT-62": {
+            "title": "Temporary passwords follow the password rules",
+            "input": "500 generated passwords",
+            "expected": "500 valid; 500 without look-alike characters; 500 different",
+            "actual": "500 valid; 500 without look-alike characters; 500 different",
             "pass": true
         }
     }

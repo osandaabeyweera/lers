@@ -14,13 +14,6 @@ use App\Models\Equipment;
  */
 final class PreviewController
 {
-    public function users(): void
-    {
-        $this->show(['ADMIN'], 'users', 'Users',
-            'Creating, editing and deactivating users (FR-07, FR-08), academic profiles (FR-41) and Technician scope and ownership (FR-47, FR-48) are planned for a later chapter.',
-            ['equipment' => self::activeEquipment()]);
-    }
-
     public function reports(): void
     {
         $this->show(['ADMIN'], 'reports', 'Usage Reports', 'Scheduled-vs-actual and no-show reports (FR-35 – FR-37) are planned for Chapter 09.');

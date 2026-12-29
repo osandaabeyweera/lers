@@ -1,0 +1,141 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Core\Auth;
+use App\Core\Database;
+use App\Models\User;
+use PDO;
+
+/** What the Administrator does with accounts (FR-07, FR-08). Nothing is deleted (BR-10). */
+final class UserService
+{
+    /** Letters and digits that are hard to mix up when read out or typed: no 0/O, 1/l/I. */
+    private const TEMP_LETTERS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+    private const TEMP_DIGITS  = '23456789';
+
+    /** @return string the temporary password, to show to the Administrator once (only its hash is saved) */
+    public static function create(int $adminId, array $data): string
+    {
+        $password = self::temporaryPassword();
+        User::create($data['full_name'], $data['email'], $password, $data['role'], true, $adminId);
+        return $password;
+    }
+
+    /**
+     * Save name, email and role. A Lab User who becomes staff can't use bookings any more, so their
+     * upcoming ones are cancelled. Moving between Researcher and Student keeps them.
+     * @return int how many reservations were cancelled
+     */
+    public static function update(int $adminId, int $userId, array $data): int
+    {
+        return self::change($adminId, $userId, function (PDO $pdo, array $user) use ($adminId, $userId, $data): int {
+            $leavesLab = in_array($user['role_name'], Auth::LAB_USER_ROLES, true) && !in_array($data['role'], Auth::LAB_USER_ROLES, true);
+
+            if ($userId === $adminId && $data['role'] !== $user['role_name']) {
+                throw new BookingException('You can\'t change your own role. Ask another Administrator.');
+            }
+            if ($leavesLab && self::isUsingEquipment($pdo, $userId)) {
+                throw new BookingException('This user is checked in to equipment now. Change the role after they check out.');
+            }
+
+            User::update($userId, $data);
+            return $leavesLab ? ReservationService::cancelUpcoming($pdo, $adminId, 'Account role changed', null, $userId) : 0;
+        });
+    }
+
+    /** New temporary password; also ends a lock-out. @return string the password, to show once */
+    public static function resetPassword(int $adminId, int $userId): string
+    {
+        return self::change($adminId, $userId, function () use ($adminId, $userId): string {
+            if ($userId === $adminId) {
+                throw new BookingException('To change your own password, use Change Password.');
+            }
+            $password = self::temporaryPassword();
+            User::setTemporaryPassword($userId, $password);
+            return $password;
+        });
+    }
+
+    /** @return int how many reservations were cancelled (BR-09) */
+    public static function deactivate(int $adminId, int $userId): int
+    {
+        return self::change($adminId, $userId, function (PDO $pdo, array $user) use ($adminId, $userId): int {
+            if ($userId === $adminId) {
+                throw new BookingException('You can\'t deactivate your own account.');
+            }
+            if (!$user['is_active']) {
+                throw new BookingException('This account is already deactivated.');
+            }
+            User::setActive($userId, false);
+            return ReservationService::cancelUpcoming($pdo, $adminId, 'Account deactivated', null, $userId);
+        });
+    }
+
+    /** The user can sign in again. Bookings cancelled earlier are not brought back. */
+    public static function reactivate(int $adminId, int $userId): void
+    {
+        self::change($adminId, $userId, function (PDO $pdo, array $user) use ($userId): void {
+            if ($user['is_active']) {
+                throw new BookingException('This account is already active.');
+            }
+            User::setActive($userId, true);
+        });
+    }
+
+    /** 12 random characters with at least two digits, so it always passes the password rules. */
+    public static function temporaryPassword(): string
+    {
+        $chars = [];
+        for ($i = 0; $i < 12; $i++) {
+            $from    = $i < 2 ? self::TEMP_DIGITS : self::TEMP_LETTERS;
+            $chars[] = $from[random_int(0, strlen($from) - 1)];
+        }
+        for ($i = 11; $i > 0; $i--) {   // mix them with random_int; shuffle() is not meant for passwords
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+        return implode('', $chars);
+    }
+
+    /**
+     * Run $work in a transaction with the needed rows locked.
+     *
+     * Equipment first, then users: booking takes its locks in that order, so the other way round
+     * could deadlock. Holding the equipment this user can book means they can't add a booking
+     * between the change and the cancellations.
+     *
+     * The acting Administrator is locked and checked too. Without that, two Administrators
+     * deactivating each other at the same moment would leave the system with none.
+     */
+    private static function change(int $adminId, int $userId, callable $work): mixed
+    {
+        return Database::transaction(function (PDO $pdo) use ($adminId, $userId, $work): mixed {
+            $pdo->prepare('SELECT equipment_id FROM equipment
+                            WHERE equipment_id IN (SELECT equipment_id FROM qualifications WHERE user_id = ? AND revoked_at IS NULL)
+                            ORDER BY equipment_id FOR UPDATE')->execute([$userId]);
+
+            $stmt = $pdo->prepare('SELECT u.user_id, u.is_active, r.role_name FROM users u JOIN roles r ON r.role_id = u.role_id
+                                    WHERE u.user_id IN (?, ?) ORDER BY u.user_id FOR UPDATE OF u');
+            $stmt->execute([$adminId, $userId]);
+            $users = array_column($stmt->fetchAll(), null, 'user_id');
+
+            if (!isset($users[$userId])) {
+                throw new BookingException('That user does not exist.');
+            }
+            $admin = $users[$adminId] ?? null;
+            if (!$admin || !$admin['is_active'] || $admin['role_name'] !== 'ADMIN') {
+                throw new BookingException('Your account can no longer make this change.');
+            }
+            return $work($pdo, $users[$userId]);
+        });
+    }
+
+    private static function isUsingEquipment(PDO $pdo, int $userId): bool
+    {
+        $stmt = $pdo->prepare("SELECT 1 FROM reservations WHERE user_id = ? AND status = 'IN_USE' LIMIT 1");
+        $stmt->execute([$userId]);
+        return (bool) $stmt->fetchColumn();
+    }
+}

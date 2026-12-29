@@ -48,7 +48,7 @@ final class TechnicianController
     public function revoke(): void
     {
         $this->changeQualification(function (int $userId, int $equipmentId): string {
-            return 'Qualification revoked.' . self::cancelledText(QualificationService::revoke(Auth::id(), $userId, $equipmentId));
+            return 'Qualification revoked.' . cancelled_text(QualificationService::revoke(Auth::id(), $userId, $equipmentId));
         });
     }
 
@@ -65,7 +65,7 @@ final class TechnicianController
     public function startMaintenance(int $id): void
     {
         $this->changeStatus($id, fn (string $tag): string =>
-            "$tag is now under maintenance." . self::cancelledText(EquipmentService::startMaintenance($id, Auth::id())));
+            "$tag is now under maintenance." . cancelled_text(EquipmentService::startMaintenance($id, Auth::id())));
     }
 
     public function endMaintenance(int $id): void
@@ -104,14 +104,5 @@ final class TechnicianController
             flash('warning', $e->getMessage());
         }
         redirect('/tech/equipment-status');
-    }
-
-    private static function cancelledText(int $count): string
-    {
-        return match ($count) {
-            0       => '',
-            1       => ' 1 upcoming booking was cancelled.',
-            default => " $count upcoming bookings were cancelled.",
-        };
     }
 }

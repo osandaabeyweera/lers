@@ -41,6 +41,7 @@ session_start();
 
 try {
     Auth::enforceIdleTimeout();
+    Auth::refresh();
 
     $router = new Router();
     require APP_ROOT . '/app/routes.php';

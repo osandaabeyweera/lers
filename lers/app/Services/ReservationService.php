@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Core\Auth;
 use App\Core\Database;
 use App\Models\Reservation;
 use PDO;
@@ -191,17 +192,20 @@ final class ReservationService
     }
 
     /**
-     * BR-09: cancel the bookings nobody has checked in to yet, for one item of equipment
-     * (and one user, when a qualification is revoked). $byUserId and $reason are saved, and the
+     * BR-09: cancel the bookings nobody has checked in to yet: for one item of equipment,
+     * for one user (account deactivated), or for both (qualification revoked). $byUserId and $reason are saved, and the
      * owner sees the reason on their dashboard.
      *
-     * Call it inside a transaction that has locked the equipment row, after LifecycleSweeper::run().
+     * Call it inside a transaction that has locked the equipment row(s), after LifecycleSweeper::run().
      * The rows are updated one at a time by id, for the same reason as in LifecycleSweeper.
      */
-    public static function cancelUpcoming(PDO $pdo, int $byUserId, string $reason, int $equipmentId, ?int $userId = null): int
+    public static function cancelUpcoming(PDO $pdo, int $byUserId, string $reason, ?int $equipmentId, ?int $userId = null): int
     {
-        $stmt = $pdo->prepare('SELECT reservation_id FROM reservations WHERE equipment_id = ? AND (? IS NULL OR user_id = ?) AND ' . Reservation::UPCOMING);
-        $stmt->execute([$equipmentId, $userId, $userId]);
+        if ($equipmentId === null && $userId === null) {
+            throw new \InvalidArgumentException('Give an equipment id, a user id or both.');
+        }
+        $stmt = $pdo->prepare('SELECT reservation_id FROM reservations WHERE (? IS NULL OR equipment_id = ?) AND (? IS NULL OR user_id = ?) AND ' . Reservation::UPCOMING);
+        $stmt->execute([$equipmentId, $equipmentId, $userId, $userId]);
 
         $cancel = $pdo->prepare(
             "UPDATE reservations SET status = 'CANCELLED', cancelled_by = ?, cancelled_at = NOW(), cancel_reason = ?
@@ -327,10 +331,14 @@ final class ReservationService
             throw new BookingException('You are not qualified to use this equipment. A Technician grants qualifications after training.');
         }
 
-        // The booker's role, read from the database (never trusted from the browser)
-        $stmt = $pdo->prepare('SELECT r.role_name FROM users u JOIN roles r ON r.role_id = u.role_id WHERE u.user_id = ?');
+        // The booker's role, read from the database (never trusted from the browser). An Administrator
+        // may have deactivated the account or changed its role while this request waited for the lock.
+        $stmt = $pdo->prepare('SELECT r.role_name FROM users u JOIN roles r ON r.role_id = u.role_id WHERE u.user_id = ? AND u.is_active');
         $stmt->execute([$userId]);
         $role      = $stmt->fetchColumn();
+        if (!in_array($role, Auth::LAB_USER_ROLES, true)) {
+            throw new BookingException('Your account can no longer make bookings.');
+        }
         $flagged   = (bool) $equipment['requires_approval'];
         $priority  = $flagged && $role === 'RESEARCHER';   // CR-03: Researchers go ahead of pending Student requests
 

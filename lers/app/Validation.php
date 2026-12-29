@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Models\User;
 use DateTime;
 
 /**
@@ -17,17 +18,27 @@ use DateTime;
  */
 final class Validation
 {
-    /** Sign-up form (FR-02 as amended by CR-01). */
-    public static function signup(array $in): array
+    /** The Administrator's New / Edit user form (FR-07, FR-08). There is no password field: the system makes one. */
+    public static function user(array $in): array
+    {
+        [$data, $errors] = self::person($in);
+        if (isset($errors['full_name'])) {
+            $errors['full_name'] = 'Enter the full name (2–100 characters).';   // someone else's, not "your"
+        }
+        if (!isset(User::ROLES[$data['role']])) {
+            $errors['role'] = 'Choose a role.';
+        }
+        return [$data, $errors];
+    }
+
+    /** Name and email, for both the sign-up form and the Administrator's form. The role is only read here. */
+    private static function person(array $in): array
     {
         $data = [
             'full_name' => trim((string) ($in['full_name'] ?? '')),
             'email'     => strtolower(trim((string) ($in['email'] ?? ''))),
             'role'      => (string) ($in['role'] ?? ''),
         ];
-        $password = (string) ($in['password'] ?? '');
-        $confirm  = (string) ($in['password_confirm'] ?? '');
-
         $errors = [];
         if (mb_strlen($data['full_name']) < 2 || mb_strlen($data['full_name']) > 100) {
             $errors['full_name'] = 'Enter your full name (2–100 characters).';
@@ -35,6 +46,16 @@ final class Validation
         if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL) || strlen($data['email']) > 150) {
             $errors['email'] = 'Enter a valid email address.';
         }
+        return [$data, $errors];
+    }
+
+    /** Sign-up form (FR-02 as amended by CR-01). */
+    public static function signup(array $in): array
+    {
+        [$data, $errors] = self::person($in);
+        $password = (string) ($in['password'] ?? '');
+        $confirm  = (string) ($in['password_confirm'] ?? '');
+
         // Only Lab Users may self-register; Admin/Technician accounts are created by the Administrator.
         if (!in_array($data['role'], ['RESEARCHER', 'STUDENT'], true)) {
             $errors['role'] = 'Choose Researcher or Student.';

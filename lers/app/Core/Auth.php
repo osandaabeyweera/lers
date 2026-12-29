@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Models\User;
+
 /**
  * Who is signed in, and are they allowed to see this page?
  * The signed-in user is kept in $_SESSION['user'].
@@ -78,6 +80,25 @@ final class Auth
             View::render('errors/403', ['title' => 'Access denied']);
             exit;
         }
+    }
+
+    /**
+     * Runs on every request: read the account again, so a deactivation, a new role or a password
+     * reset by the Administrator applies at once, not at the user's next sign-in (FR-05, FR-08).
+     */
+    public static function refresh(): void
+    {
+        if (!self::check()) {
+            return;
+        }
+        $user = User::findWithRole(self::id());
+        if (!$user || !$user['is_active']) {
+            self::logout();
+            flash('warning', 'This account has been deactivated. Please contact the Lab Administrator.');
+            redirect('/login');
+        }
+        $_SESSION['user'] = ['id' => (int) $user['user_id'], 'name' => $user['full_name'], 'email' => $user['email'], 'role' => $user['role_name']];
+        $_SESSION['must_reset'] = (bool) $user['must_reset_password'];
     }
 
     /** FR-06: sign the user out after 30 minutes without any request. */

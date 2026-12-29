@@ -40,7 +40,7 @@ $previewBadge = '<span class="badge rounded-pill bg-info-subtle text-info-emphas
     <?php foreach ([
         ['/admin/equipment',      'bi-box-seam',      'Equipment',      'Add, edit and retire laboratory equipment.'],
         ['/admin/approvals',      'bi-inbox',         'Approval Queue', 'Approve or reject bookings for flagged equipment.'],
-        ['/admin/users',          'bi-people',        'Users',          'Create users, and set Technician scope and ownership.'],
+        ['/admin/users',          'bi-people',        'Users',          'Create, edit and deactivate accounts, and reset passwords.'],
         ['/admin/default-access', 'bi-diagram-3',     'Default Access', 'Equipment granted automatically by faculty and year.'],
         ['/admin/reports',        'bi-bar-chart',     'Usage Reports',  'Scheduled vs actual use and no-shows.'],
     ] as [$href, $icon, $label, $text]): ?>

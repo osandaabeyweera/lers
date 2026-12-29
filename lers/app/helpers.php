@@ -97,6 +97,16 @@ function duration_text(int $minutes): string
     return trim(($h ? "$h h" : '') . ($m || !$h ? " $m min" : ''));
 }
 
+/** " 2 upcoming bookings were cancelled." to add to a message, or nothing when there were none. */
+function cancelled_text(int $count): string
+{
+    return match ($count) {
+        0       => '',
+        1       => ' 1 upcoming booking was cancelled.',
+        default => " $count upcoming bookings were cancelled.",
+    };
+}
+
 /** Show the "Page not found" page and stop (e.g. an id that doesn't exist). */
 function not_found(): never
 {

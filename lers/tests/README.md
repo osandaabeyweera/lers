@@ -1,6 +1,6 @@
 # LERS automated tests
 
-PHPUnit 12 tests, added in Chapter 06, extended in Chapter 08 and again with check-in and the Technician tools. Run every command from the `lers` folder.
+PHPUnit 12 tests, added in Chapter 06, extended in Chapter 08 and again with check-in, the Technician tools and user management. Run every command from the `lers` folder.
 
 ## One-time setup
 
@@ -24,14 +24,15 @@ PHPUnit 12 tests, added in Chapter 06, extended in Chapter 08 and again with che
 | `php tools/phpunit.phar --testsuite Integration` | the integration tests only (MySQL must be running) |
 | `php tools/phpunit.phar --filter BookingTest` | one test class |
 
-- **Unit tests** (`tests/Unit/`, UT-01 to UT-57) call the rules in `app/Validation.php`, and the check-in window, directly.
-- **Integration tests** (`tests/Integration/`, IT-01 to IT-65, ST-01 to ST-03) build `lers_test` from
+- **Unit tests** (`tests/Unit/`, UT-01 to UT-62) call the rules in `app/Validation.php`, the check-in window and temporary passwords directly.
+- **Integration tests** (`tests/Integration/`, IT-01 to IT-76, ST-01 to ST-03) build `lers_test` from
   `database/schema.sql` and `database/seed.sql`, put its rows back before every test, start the app on PHP's built-in
   web server at `127.0.0.1:8765`, and use it through real HTTP requests, the way a browser does.
 
 - `ApiTest` sends requests straight to an address, including ones the pages never send.
 - `CheckInTest` covers check-in, check-out, no-shows and the decisions shown on the dashboard.
 - `TechnicianTest` covers qualifications and the Maintenance switch.
+- `UserTest` covers the Administrator's user accounts.
 - `RegressionTest` has one test for each fault found in Chapter 08; each failed before its fix.
 - `SystemTest` follows a whole job across several signed-in users.
 

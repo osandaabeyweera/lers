@@ -3,9 +3,9 @@
 Written by the last test run (`php tools/phpunit.phar`). Run the tests again rather than editing this file.
 A run of only some tests lists only those.
 
-- Run: Tue 29 Dec 2026, 22:38 (Asia/Colombo)
+- Run: Tue 29 Dec 2026, 22:56 (Asia/Colombo)
 - PHP 8.5.12, PHPUnit 12.5.48
-- 125 cases: 125 passed, 0 failed
+- 141 cases: 141 passed, 0 failed
 
 ## Unit tests
 
@@ -68,6 +68,11 @@ A run of only some tests lists only those.
 | UT-55 | Check-in window at 09:50:00 | booking starts 10:00, now 09:50:00 | OPEN | OPEN | Pass |
 | UT-56 | Check-in window at 10:15:00 | booking starts 10:00, now 10:15:00 | OPEN | OPEN | Pass |
 | UT-57 | Check-in window at 10:15:01 | booking starts 10:00, now 10:15:01 | CLOSED | CLOSED | Pass |
+| UT-58 | New user: valid Technician | valid form | No errors | No errors | Pass |
+| UT-59 | New user: valid Administrator | valid form with {"role":"ADMIN"} | No errors | No errors | Pass |
+| UT-60 | New user: unknown role | valid form with {"role":"OWNER"} | role: Choose a role. | role: Choose a role. | Pass |
+| UT-61 | New user: one-letter name | valid form with {"full_name":" R "} | full_name: Enter the full name (2–100 characters). | full_name: Enter the full name (2–100 characters). | Pass |
+| UT-62 | Temporary passwords follow the password rules | 500 generated passwords | 500 valid; 500 without look-alike characters; 500 different | 500 valid; 500 without look-alike characters; 500 different | Pass |
 
 ## Integration tests
 
@@ -138,6 +143,17 @@ A run of only some tests lists only those.
 | IT-63 | Maintenance while one user is working and another is about to check in | one booking in use, one started 5 minutes ago without check-in, one missed an hour ago | IN_USE; CANCELLED; NO_SHOW | IN_USE; CANCELLED; NO_SHOW | Pass |
 | IT-64 | Technician tries to change retired equipment | SP-01 is retired; technician sends "available" | This equipment is retired, so its status can no longer be changed.; RETIRED | This equipment is retired, so its status can no longer be changed.; RETIRED | Pass |
 | IT-65 | Other roles send Technician requests | administrator and student each send all four | HTTP 403; 0 active; AVAILABLE; MAINTENANCE | HTTP 403; 0 active; AVAILABLE; MAINTENANCE | Pass |
+| IT-66 | Admin creates a Technician, who signs in and sets a password | name "Ruwan Fernando", email "Ruwan@LERS.test", role Technician | Account created for Ruwan Fernando.; (none shown); must reset 1, created by 1; sent to /password; Technician page HTTP 200 | Account created for Ruwan Fernando.; (none shown); must reset 1, created by 1; sent to /password; Technician page HTTP 200 | Pass |
+| IT-67 | Admin uses an email that is taken | new user, then an edit, both with the student's email | HTTP 422 An account with this email already exists.; HTTP 422 An account with this email already exists.; 6 accounts; Demo Researcher, researcher@lers.test, RESEARCHER, active | HTTP 422 An account with this email already exists.; HTTP 422 An account with this email already exists.; 6 accounts; Demo Researcher, researcher@lers.test, RESEARCHER, active | Pass |
+| IT-68 | Admin edits a user | Demo Student: new name, email and role Researcher; one pending request | Nimali Perera was updated.; Nimali Perera, nimali@lers.test, RESEARCHER, active; request PENDING_APPROVAL | Nimali Perera was updated.; Nimali Perera, nimali@lers.test, RESEARCHER, active; request PENDING_APPROVAL | Pass |
+| IT-69 | Admin makes a signed-in Student a Technician | the student stays signed in and opens My Reservations, then Qualifications | HTTP 200; Demo Student was updated. 1 upcoming booking was cancelled.; HTTP 403; HTTP 200; 1 cancelled | HTTP 200; Demo Student was updated. 1 upcoming booking was cancelled.; HTTP 403; HTTP 200; 1 cancelled | Pass |
+| IT-70 | Role change while the user is checked in | Demo Student is using SP-01; new role Administrator | This user is checked in to equipment now. Change the role after they check out.; Demo Student, student@lers.test, STUDENT, active; 0 cancelled | This user is checked in to equipment now. Change the role after they check out.; Demo Student, student@lers.test, STUDENT, active; 0 cancelled | Pass |
+| IT-71 | Admin resets the password of a locked account | student is locked out and also signed in elsewhere; then signs in with the old and the new password | The password for Demo Student was reset.; open session sent to /password; Invalid email or password.; new password accepted; then sent to /password | The password for Demo Student was reset.; open session sent to /password; Invalid email or password.; new password accepted; then sent to /password | Pass |
+| IT-72 | Admin deactivates a signed-in user | Demo Student has one pending request and is signed in | Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled.; open session sent to /login; This account has been deactivated. Please contact the Lab Administrator.; This account has been deactivated. Please contact the Lab Administrator.; 1 cancelled; 2 other requests still pending | Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled.; open session sent to /login; This account has been deactivated. Please contact the Lab Administrator.; This account has been deactivated. Please contact the Lab Administrator.; 1 cancelled; 2 other requests still pending | Pass |
+| IT-73 | Admin reactivates a user | deactivate Demo Student, reactivate, then the student signs in | Demo Student can sign in again.; sent to /dashboard; 1 cancelled | Demo Student can sign in again.; sent to /dashboard; 1 cancelled | Pass |
+| IT-74 | Admin tries to deactivate, reset or demote their own account | requests sent for user 1 by user 1; role Student | You can't deactivate your own account.; To change your own password, use Change Password.; Lab Administrator, admin@lers.test, ADMIN, active | You can't deactivate your own account.; To change your own password, use Change Password.; Lab Administrator, admin@lers.test, ADMIN, active | Pass |
+| IT-75 | Search and filters in the user list | M. Fernando is deactivated, K. Silva must reset; q=silva, role=TECHNICIAN, status=DEACTIVATED, status=MUST_RESET, STUDENT + ACTIVE | K. Silva; Lab Technician; M. Fernando; K. Silva; Demo Student | K. Silva; Lab Technician; M. Fernando; K. Silva; Demo Student | Pass |
+| IT-76 | Other roles send user management requests | technician and researcher each send all six | HTTP 403; 6 accounts; Demo Student, student@lers.test, STUDENT, active | HTTP 403; 6 accounts; Demo Student, student@lers.test, STUDENT, active | Pass |
 
 ## System tests
 

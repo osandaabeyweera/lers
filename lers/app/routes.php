@@ -15,6 +15,7 @@ use App\Controllers\QualificationController;
 use App\Controllers\ReservationController;
 use App\Controllers\TechnicianController;
 use App\Controllers\UsageController;
+use App\Controllers\UserController;
 
 /** @var App\Core\Router $router */
 
@@ -56,6 +57,14 @@ $router->post('/admin/approvals/{id}/reject',   [ApprovalController::class, 'rej
 // My Qualifications (Researchers and Students; FR-25, CR-02 request preview)
 $router->get('/qualifications', [QualificationController::class, 'index']);
 
+// User accounts (Administrator only; FR-07, FR-08, FR-12)
+$router->get('/admin/users',                  [UserController::class, 'index']);
+$router->post('/admin/users',                 [UserController::class, 'store']);
+$router->post('/admin/users/{id}',            [UserController::class, 'update']);
+$router->post('/admin/users/{id}/reset',      [UserController::class, 'resetPassword']);
+$router->post('/admin/users/{id}/deactivate', [UserController::class, 'deactivate']);
+$router->post('/admin/users/{id}/reactivate', [UserController::class, 'reactivate']);
+
 // Technician: qualifications (FR-13, FR-14, FR-16, UC-04) and equipment status (FR-15)
 $router->get('/tech/qualifications',                     [TechnicianController::class, 'qualifications']);
 $router->post('/tech/qualifications/grant',              [TechnicianController::class, 'grant']);
@@ -69,7 +78,6 @@ $router->get('/password',  [PasswordController::class, 'show']);
 $router->post('/password', [PasswordController::class, 'update']);
 
 // Finished Chapter 02 screens whose functions come in later chapters (navigable previews)
-$router->get('/admin/users',            [PreviewController::class, 'users']);
 $router->get('/admin/reports',          [PreviewController::class, 'reports']);
 $router->get('/admin/default-access',   [PreviewController::class, 'defaultAccess']);   // CR-02
 $router->get('/calendar',               [PreviewController::class, 'calendar']);
