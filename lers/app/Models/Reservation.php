@@ -14,11 +14,11 @@ final class Reservation
 {
     /**
      * Not used yet, but still could be: the bookings that are cancelled when equipment or a
-     * qualification is withdrawn (BR-09). A booking that has just started counts until its
-     * check-in window closes; otherwise its owner would be marked as a no-show.
+     * qualification is withdrawn (BR-09). A booking that has started but was not collected counts
+     * until its end; otherwise its owner would be marked as a no-show.
      */
     public const UPCOMING = "(status IN ('HELD','PENDING_APPROVAL','CONFIRMED')
-                              AND start_time >= NOW() - INTERVAL " . CHECKIN_GRACE_MINUTES . " MINUTE)";
+                              AND end_time > NOW())";
 
     /** The user's reservations, newest first, with equipment details. */
     public static function forUser(int $userId): array
@@ -41,7 +41,7 @@ final class Reservation
 
     /**
      * Dashboard: the user's bookings for today, plus any session still open from an
-     * earlier day, so a forgotten check-out can always be closed (BR-08).
+     * earlier day, so the user sees that a return is not recorded yet (BR-08).
      */
     public static function todayForUser(int $userId): array
     {
@@ -75,7 +75,7 @@ final class Reservation
               WHERE r.user_id = ?
                 AND ((r.status = 'CONFIRMED' AND r.start_time > NOW() AND r.decided_at > NOW() - INTERVAL 7 DAY)
                      OR (r.status = 'REJECTED' AND r.decided_at > NOW() - INTERVAL 7 DAY)
-                     OR (r.status = 'CANCELLED' AND r.cancelled_by <> r.user_id AND r.cancelled_at > NOW() - INTERVAL 7 DAY))
+                     OR (r.status = 'CANCELLED' AND NOT (r.cancelled_by <=> r.user_id) AND r.cancelled_at > NOW() - INTERVAL 7 DAY))
               ORDER BY COALESCE(r.cancelled_at, r.decided_at) DESC
               LIMIT 5"
         );

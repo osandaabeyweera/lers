@@ -10,6 +10,7 @@ that continue the Chapter 01 numbering (last baseline IDs: FR-40, BR-11, UC-15, 
 | CR-02 | Default access, equipment requests, technician scope and ownership | Implemented |
 | CR-03 | Researcher priority on high-demand equipment | Implemented |
 | CR-04 | Design changes found when checking the app against Chapter 01 | Implemented |
+| CR-05 | Equipment handover by Technicians, no-show corrections and analytics | Implemented |
 
 ---
 
@@ -175,3 +176,98 @@ In these places the app differs from Chapter 01 on purpose.
 | NFR-19 (amended) | A new installation runs **two** scripts: `database/schema.sql` (tables), then `database/seed.sql` (root Administrator and demo data). | The tables can be installed without the demo data, and the automated tests use the same two files. |
 | FR-03 (amended) | The forced password change applies to accounts the Administrator creates or resets. The **seeded demo accounts**, including the root Administrator, are not forced to change their password. | The demo accounts must work straight away with the password written in `seed.sql`. **Before real use, change the Administrator's password and deactivate the other demo accounts.** |
 | FR-34, BR-08 (amended) | When a user is deactivated while checked in, the system checks them out at that moment. | They can no longer sign in to check out, so the session would stay open for ever. |
+
+---
+
+## CR-05 – Equipment handover by Technicians, no-show corrections and analytics
+
+**Status:** agreed and built on 30 December 2026.
+
+**Reason:** today Lab Users check themselves in and out, so nobody confirms the real times or the condition of the equipment.
+The Administrator can compare booked with actual hours, but can't see how long equipment was out of use, or what each user borrowed.
+
+### New concepts
+
+| Term | Meaning |
+|------|---------|
+| **Collection** | The Technician hands the equipment to the user. Replaces check-in. |
+| **Return** | The Technician takes the equipment back. Replaces check-out. |
+| **Condition** | How the equipment is at collection and at return: **Good**, **Minor issue**, **Damaged** or **Not working** (from best to worst). |
+| **Overdue** | Not returned within 15 minutes after the booking ends. A label worked out from the times, not a stored status. |
+| **Correction** | A later change to a usage record by a Technician, with a reason. |
+| **Out of use** | The equipment is in Maintenance, because of **planned maintenance** or because it is **broken**. |
+
+### Changed requirements
+
+| ID | Change |
+|----|--------|
+| FR-31 (amended) | The **Technician**, not the Lab User, records the collection. The system saves the time, the condition and the Technician, and the reservation becomes IN_USE. |
+| FR-32 (amended) | The **Technician** records the return in the same way, and the reservation becomes COMPLETED, shown as **Used**. The Lab User's Check in and Check out buttons are removed. The Lab User still sees the status and times. |
+| FR-33, BR-07 (amended) | Collection is allowed from 10 minutes before the start until the **end** of the booking. A CONFIRMED reservation with no collection by its end becomes NO_SHOW. Before, this happened 15 minutes after the start. The 10 minutes before the start can't be used while another user's booking still runs. |
+| FR-34, BR-08 (amended) | A return can be recorded at any time after the collection, early or late. Deactivating a user **no longer** closes their open session (this replaces the CR-04 change): it stays open until a Technician records the return. |
+| FR-38 (amended) | The "not checked out" list becomes the **overdue** list. |
+| FR-38 (count) | The number of overdue bookings in the reports includes equipment that came back late, not only equipment that is still out. |
+| FR-39 (amended) | Every report in this change can be exported as CSV. |
+| BR-09 (amended) | The system also cancels a booking that has **started but was not collected**, until its end. Before, this stopped 15 minutes after the start. |
+
+### New functional requirements
+
+| ID | Name | Description | Priority |
+|----|------|-------------|----------|
+| FR-50 | Handover page | Technicians have a **Handovers** page for equipment in their scope: bookings to collect today, equipment that is out now, overdue equipment (first), and recent no-shows and returns. | M |
+| FR-51 | Record the condition | The Technician chooses a condition at collection and at return. A note is required for every condition except Good. | M |
+| FR-52 | Damaged at return | When the condition at return is Damaged or Not working, the system asks whether to set the equipment to Maintenance as broken, and shows how many upcoming bookings that cancels. The Technician decides. | M |
+| FR-53 | Mark as no-show early | From 15 minutes after the start, the Technician can mark an uncollected booking as a no-show, which frees the rest of the time for others. | S |
+| FR-54 | Correct a usage record | The Technician can enter the real times and conditions for a NO_SHOW, or change them on a Used booking. With both times, a no-show becomes **Used**. With only a collection time, because the equipment is still out, it becomes IN_USE. | M |
+| FR-55 | Equipment status history | Each change between Available, Maintenance and Retired is saved with its time and the person. Setting Maintenance asks for a reason: planned maintenance or broken. | M |
+| FR-56 | Equipment analytics | For a date range, per item and grouped by category: times used, hours in use, hours idle, hours out of use, and the **current status**. Can be filtered by category. | M |
+| FR-57 | User analytics | For a date range, per Lab User: times borrowed, borrowings per week, overdues, damages and no-shows. Opening a user lists each item borrowed with its booked and actual times and conditions. | M |
+| FR-58 | Comparison reports | For a date range: (a) booked hours against actual hours, (b) the same figures by week or month, (c) hours in use against hours out of use, split into planned maintenance and broken. | M |
+
+FR-56 – FR-58 are for the Administrator only. The existing report by role (FR-36, FR-37) stays.
+
+### New business rules
+
+| ID | Rule |
+|----|------|
+| BR-17 | Any Technician whose **scope** covers the equipment may record collections and returns, mark no-shows and make corrections. Ownership is not needed. |
+| BR-18 | One item can be with only one user at a time. The next collection is refused until the earlier return is recorded. |
+| BR-19 | If a booking can't be collected because the equipment was **still with an earlier user** when it ended, it becomes CANCELLED with the reason "Equipment was not returned in time". It is **not** a no-show. |
+| BR-20 | A correction needs a reason. The collection must be at a time BR-07 allows, the return must be after the collection, no time can be in the future, and the times can't overlap another session on the same item. The old values, the Technician and the time of the change are kept. |
+| BR-21 | A return counts as **damage** for the user only when it is Damaged or Not working **and** worse than at collection. |
+| BR-22 | Available, idle and out-of-use hours are measured inside lab hours (08:00 – 18:00, every day), and time when the item is Retired is left out. **Idle** = lab hours − in use − out of use. Booked against actual hours uses the full session, also after 18:00. |
+
+### New and changed use cases
+
+| ID | Use case | Actor |
+|----|----------|-------|
+| UC-05 (amended) | Record Collection and Return | Technician (in scope) |
+| UC-06 (amended) | Generate Usage Report, now with FR-56 – FR-58 | Administrator |
+| UC-20 | Correct a Usage Record | Technician (in scope) |
+| UC-21 | Mark a No-show Early | Technician (in scope) |
+
+### Changes to the permissions table (Chapter 01, Table A.13)
+
+| Function | Admin | Technician | Researcher | Student |
+|----------|:-----:|:----------:|:----------:|:-------:|
+| Record collection and return | — | ✓ *in scope* | — | — |
+| Mark a no-show early, correct a usage record | — | ✓ *in scope* | — | — |
+| Equipment, user and comparison reports | ✓ | — | — | — |
+
+### Data model changes
+
+| Change | Purpose |
+|--------|---------|
+| `usage_sessions` + `condition_out`, `condition_in` ENUM('GOOD','MINOR_ISSUE','DAMAGED','NOT_WORKING') NULL, `note_out`, `note_in` VARCHAR(255) NULL, `collected_by`, `returned_by` FK NULL | FR-31, FR-32, FR-51 |
+| New `usage_corrections` (correction_id, reservation_id, old and new status, times, conditions and notes, reason, corrected_by, corrected_at) | FR-54, BR-20 |
+| New `equipment_status_history` (history_id, equipment_id, status, reason ENUM('PLANNED','BROKEN') NULL, note, changed_by NULL, started_at, ended_at NULL) | FR-55, FR-56, FR-58 |
+
+`check_in_at` and `check_out_at` keep their names. A new installation gets the tables from `database/schema.sql`. An existing `lers` database needs `database/update-cr05.sql` once, run as root after a backup, and after `update-cr02.sql` if it never had that. It keeps the data and also runs in MySQL Workbench's safe update mode.
+
+### Limits
+
+1. Out-of-use hours are known only from the day the update is installed. Earlier hours are shown in a **Not recorded** column, not as zero. For equipment in Maintenance on that day the reason is not known either, so it counts as out of use without a reason.
+2. Sessions from before the update have no condition or Technician, and show **not recorded**.
+3. Existing no-shows keep their status. A Technician can correct them.
+4. Every day counts as a lab day, because LERS accepts bookings at weekends. In a lab that closes at weekends, idle time looks too high.
+5. If a Technician forgets to record a collection, the user is shown as a no-show until it is corrected.

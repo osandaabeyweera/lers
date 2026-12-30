@@ -90,7 +90,7 @@ final class LogTest extends IntegrationTestCase
         $day = self::day(1);
         TestApp::run("INSERT INTO reservations (user_id, equipment_id, start_time, end_time, status) VALUES (3, 1, '$day 10:00', '$day 11:00', 'CONFIRMED')");
         $id = (int) TestApp::db()->lastInsertId();
-        $this->user('tech')->post('/tech/equipment-status/1/maintenance');
+        $this->user('tech')->post('/tech/equipment-status/1/maintenance', ['reason' => 'PLANNED']);
         $this->check('IT-100', 'Bookings cancelled by the system are logged', 'technician sets SP-01 to Maintenance; it has one upcoming booking',
             ['SYSTEM_CANCELLED user=2 record=reservation:(booking) Equipment under maintenance'],
             str_replace("reservation:$id", 'reservation:(booking)', self::events('SYSTEM_CANCELLED')));
@@ -124,7 +124,7 @@ final class LogTest extends IntegrationTestCase
     {
         $tech = $this->user('tech');
         $tech->post('/tech/equipment-status/4/available');
-        $tech->post('/tech/equipment-status/4/maintenance');
+        $tech->post('/tech/equipment-status/4/maintenance', ['reason' => 'PLANNED']);
         $this->user('admin')->post('/admin/equipment/4/retire');
         $this->check('IT-127', 'Equipment status changes are logged', 'technician: OS-01 (in Maintenance, no bookings) to Available and back; admin: retire OS-01',
             ['EQUIPMENT_STATUS user=2 record=equipment:4 MAINTENANCE to AVAILABLE', 'EQUIPMENT_STATUS user=2 record=equipment:4 AVAILABLE to MAINTENANCE',

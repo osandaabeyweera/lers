@@ -25,9 +25,12 @@ const SLOT_MINUTES = 30;
 // BR-03: how long a slot picked on the calendar is held.
 const HOLD_MINUTES = 5;
 
-// BR-07: check-in opens 10 minutes before the start and closes 15 minutes after it
-const CHECKIN_EARLY_MINUTES = 10;
-const CHECKIN_GRACE_MINUTES = 15;
+// BR-07: a Technician can hand the equipment over from 10 minutes before the start until the end of the booking
+const COLLECT_EARLY_MINUTES = 10;
+// FR-53: from 15 minutes after the start, a Technician can mark a booking nobody collected as a no-show
+const NO_SHOW_AFTER_MINUTES = 15;
+// CR-05: equipment that is not back 15 minutes after the booking ended is overdue
+const RETURN_GRACE_MINUTES = 15;
 
 const STUDY_YEARS = [1, 2, 3, 4];   // FR-41: a Student's year of study
 

@@ -107,7 +107,7 @@ final class TechnicianTest extends IntegrationTestCase
     public function testMaintenance(): void
     {
         $msg = 'FM-01 is now under maintenance. 3 upcoming bookings were cancelled.';
-        $b   = $this->technician('/tech/equipment-status')->post('/tech/equipment-status/5/maintenance')->follow();
+        $b   = $this->technician('/tech/equipment-status')->post('/tech/equipment-status/5/maintenance', ['reason' => 'PLANNED'])->follow();
         $this->check('IT-61', 'Technician sets equipment to maintenance', 'FM-01 has 2 pending requests and 1 confirmed booking; CF-01 has 1 pending request',
             [$msg, 'MAINTENANCE', '3 cancelled', 'CF-01 request PENDING_APPROVAL'],
             [$b->message($msg), self::equipment(5), self::cancelled('Equipment under maintenance'),
@@ -127,7 +127,7 @@ final class TechnicianTest extends IntegrationTestCase
             ['booking refused', $msg, 'booking accepted'], $steps);
     }
 
-    #[TestDox('IT-63 Maintenance while one user is working and another is about to check in')]
+    #[TestDox('IT-63 Maintenance while one user is working and another has not collected yet')]
     public function testMaintenanceDuringUse(): void
     {
         $add = function (int $user, int $from, int $to, string $status): int {
@@ -137,12 +137,12 @@ final class TechnicianTest extends IntegrationTestCase
         };
         $inUse = $add(3, -60, -5, 'IN_USE');
         TestApp::run('INSERT INTO usage_sessions (reservation_id, check_in_at) VALUES (?, NOW() - INTERVAL 1 HOUR)', [$inUse]);
-        $justStarted = $add(4, -5, 55, 'CONFIRMED');
+        $justStarted = $add(4, -30, 30, 'CONFIRMED');
         $missed      = $add(4, -120, -60, 'CONFIRMED');
-        $this->technician('/tech/equipment-status')->post('/tech/equipment-status/1/maintenance');
+        $this->technician('/tech/equipment-status')->post('/tech/equipment-status/1/maintenance', ['reason' => 'PLANNED']);
         $status = fn (int $id) => TestApp::value('SELECT status FROM reservations WHERE reservation_id = ?', [$id]);
-        $this->check('IT-63', 'Maintenance while one user is working and another is about to check in',
-            'one booking in use, one started 5 minutes ago without check-in, one missed an hour ago',
+        $this->check('IT-63', 'Maintenance while one user is working and another has not collected yet',
+            'one booking in use, one started 30 minutes ago and not collected, one missed an hour ago',
             ['IN_USE', 'CANCELLED', 'NO_SHOW'], [$status($inUse), $status($justStarted), $status($missed)]);
     }
 

@@ -85,8 +85,14 @@ function reservation_badge(string $status): string
         'CANCELLED'        => ['status-cancelled', 'bi-slash-circle'],
     ][$status] ?? ['status-completed', 'bi-question-circle'];
 
-    $label = strtolower(str_replace('_', ' ', $status));
+    $label = $status === 'COMPLETED' ? 'used' : strtolower(str_replace('_', ' ', $status));   // CR-05
     return '<span class="status ' . $class . '"><i class="bi ' . $icon . '" aria-hidden="true"></i>' . e($label) . '</span>';
+}
+
+/** The condition of equipment as text (FR-51); a session from before CR-05 has none. */
+function condition_text(?string $condition): string
+{
+    return \App\Validation::CONDITIONS[$condition ?? ''] ?? 'Not recorded';
 }
 
 /** Minutes as text: 45 → "45 min", 60 → "1 h", 95 → "1 h 35 min" */

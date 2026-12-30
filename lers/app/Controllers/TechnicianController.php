@@ -13,6 +13,7 @@ use App\Services\BookingException;
 use App\Services\EquipmentService;
 use App\Services\LifecycleSweeper;
 use App\Services\QualificationService;
+use App\Validation;
 
 /** The Technician's two pages: Qualifications (FR-13, FR-14, FR-16) and Equipment Status (FR-15). */
 final class TechnicianController
@@ -67,8 +68,13 @@ final class TechnicianController
 
     public function startMaintenance(int $id): void
     {
-        $this->changeStatus($id, fn (string $tag): string =>
-            "$tag is now under maintenance." . cancelled_text(EquipmentService::startMaintenance($id, Auth::id())));
+        $this->changeStatus($id, function (string $tag) use ($id): string {
+            [$why, $errors] = Validation::maintenance($_POST);
+            if ($errors !== []) {
+                throw new BookingException(implode(' ', $errors));
+            }
+            return "$tag is now under maintenance." . cancelled_text(EquipmentService::startMaintenance($id, Auth::id(), $why['reason'], $why['note']));
+        });
     }
 
     public function endMaintenance(int $id): void

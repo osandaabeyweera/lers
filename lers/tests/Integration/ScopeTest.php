@@ -50,7 +50,7 @@ final class ScopeTest extends IntegrationTestCase
         };
         $seen = [$tags('/tech/equipment-status'), $tags('/tech/qualifications?user_id=4')];
         $msg  = 'This equipment is outside your scope. The Administrator sets which categories you look after.';
-        foreach ([['/tech/equipment-status/5/maintenance', []], ['/tech/equipment-status/4/available', []], ['/tech/qualifications/grant', ['user_id' => 4, 'equipment_id' => 3]],
+        foreach ([['/tech/equipment-status/5/maintenance', ['reason' => 'PLANNED']], ['/tech/equipment-status/4/available', []], ['/tech/qualifications/grant', ['user_id' => 4, 'equipment_id' => 3]],
                   ['/tech/qualifications/revoke', ['user_id' => 4, 'equipment_id' => 5]]] as [$path, $fields]) {
             $seen[] = $b->post($path, $fields)->follow()->message($msg);
         }

@@ -48,7 +48,7 @@ $user = Auth::user();
         ['/admin/approvals',      'bi-inbox',         'Approval Queue', 'Approve or reject bookings for flagged equipment.'],
         ['/admin/users',          'bi-people',        'Users',          'Create, edit and deactivate accounts, and reset passwords.'],
         ['/admin/default-access', 'bi-diagram-3',     'Default Access', 'Equipment granted automatically by faculty and year.'],
-        ['/admin/reports',        'bi-bar-chart',     'Usage Reports',  'Scheduled vs actual use and no-shows.'],
+        ['/admin/reports',        'bi-bar-chart',     'Usage Reports',  'Equipment, user and comparison reports.'],
     ] as [$href, $icon, $label, $text]): ?>
       <div class="col-md-6 col-xl-4">
         <a class="card h-100 shadow-sm text-decoration-none" href="<?= url($href) ?>">
@@ -65,13 +65,15 @@ $user = Auth::user();
   <!-- ============================== Technician ============================== -->
   <div class="row g-3 mb-4">
     <?php foreach ([
+        ['/tech/handovers',        'bi-arrow-left-right', 'Handovers',    'Record when equipment is collected and returned, and its condition.'],
         ['/tech/qualifications',   'bi-patch-check', 'Qualifications',   'Grant or revoke the qualifications of Researchers and Students.'],
         ['/tech/equipment-status', 'bi-tools',       'Equipment Status', 'Switch equipment between Available and Maintenance.'],
     ] as [$href, $icon, $label, $text]): ?>
       <div class="col-md-6 col-xl-4">
         <a class="card h-100 shadow-sm text-decoration-none" href="<?= url($href) ?>">
           <div class="card-body"><i class="bi <?= $icon ?> fs-3 text-navy"></i>
-            <h2 class="h6 mt-2 mb-1"><?= e($label) ?></h2>
+            <h2 class="h6 mt-2 mb-1"><?= e($label) ?>
+              <?php if ($href === '/tech/handovers' && $overdue > 0): ?><span class="badge rounded-pill text-bg-danger ms-1"><?= $overdue ?> overdue</span><?php endif; ?></h2>
             <p class="small text-body-secondary mb-0"><?= e($text) ?></p></div>
         </a>
       </div>

@@ -31,6 +31,10 @@ INSERT INTO equipment (asset_tag, name, category_id, location, description, requ
   -- high-demand item: Student bookings need Administrator approval (hybrid approval, BR-05 as amended by CR-03)
   ('FM-01',  'Fluorescence Microscope',  3, 'Lab C – Room 012', 'High-demand: Student bookings need Administrator approval', TRUE, 'AVAILABLE');
 
+-- the status history starts with the status each item has now (FR-55)
+INSERT INTO equipment_status_history (equipment_id, status, reason, started_at)
+  SELECT equipment_id, status, IF(status = 'MAINTENANCE', 'PLANNED', NULL), created_at FROM equipment;
+
 -- the Technician (user 2) has qualified both Lab Users on the first three items,
 -- and both on FM-01 so the approval queue can be demonstrated
 INSERT INTO qualifications (user_id, equipment_id, granted_by) VALUES

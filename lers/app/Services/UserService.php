@@ -45,7 +45,7 @@ final class UserService
                 throw new BookingException('You can\'t change your own role. Ask another Administrator.');
             }
             if ($leavesLab && self::isUsingEquipment($pdo, $userId)) {
-                throw new BookingException('This user is checked in to equipment now. Change the role after they check out.');
+                throw new BookingException('This user has equipment now. Change the role after its return is recorded.');
             }
 
             User::update($userId, $data);
@@ -75,7 +75,10 @@ final class UserService
         });
     }
 
-    /** @return array{0: int, 1: int} how many reservations were cancelled (BR-09) and open sessions closed */
+    /**
+     * Equipment the user still has stays "in use" until a Technician records its return (BR-08).
+     * @return array{0: int, 1: bool} how many reservations were cancelled (BR-09), and whether they still have equipment
+     */
     public static function deactivate(int $adminId, int $userId): array
     {
         return self::change($adminId, $userId, function (PDO $pdo, array $user) use ($adminId, $userId): array {
@@ -90,7 +93,7 @@ final class UserService
             RequestService::cancelPending($pdo, $adminId, 'Account deactivated', null, $userId);   // BR-16
             return [
                 ReservationService::cancelUpcoming($pdo, $adminId, 'Account deactivated', null, $userId),
-                ReservationService::closeSessions($pdo, $adminId, 'Account deactivated', $userId),
+                self::isUsingEquipment($pdo, $userId),
             ];
         });
     }

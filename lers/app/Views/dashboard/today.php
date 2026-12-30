@@ -1,19 +1,16 @@
 <?php
 /**
- * Lab User dashboard: recent decisions (FR-30) and today's bookings with Check in / Check out (UC-05).
+ * Lab User dashboard: recent decisions (FR-30) and today's bookings.
  *
  * @var array $today    Reservation::todayForUser()
  * @var array $updates  Reservation::updatesForUser()
  */
-use App\Core\Csrf;
-use App\Services\ReservationService;
 
 $updateText = [
     'CONFIRMED' => ['success', 'bi-check-circle-fill',        'was approved'],
     'REJECTED'  => ['danger',  'bi-x-circle-fill',            'was not approved'],
     'CANCELLED' => ['warning', 'bi-exclamation-octagon-fill', 'was cancelled'],
 ];
-$opensIn = [];   // seconds until each check-in window opens
 ?>
 <?php foreach ($updates as $u): ?>
   <?php [$colour, $icon, $what] = $updateText[$u['status']]; $why = $u['rejection_reason'] ?? $u['cancel_reason']; ?>
@@ -34,13 +31,7 @@ $opensIn = [];   // seconds until each check-in window opens
       <?php
         $name   = $r['equipment_name'] . ' ' . $r['asset_tag'];
         $start  = strtotime($r['start_time']);
-        $opens  = $start - CHECKIN_EARLY_MINUTES * 60;
-        $closes = $start + CHECKIN_GRACE_MINUTES * 60;
-        $action = url('/reservations/' . $r['reservation_id']);
-        $early  = $r['status'] === 'CONFIRMED' && ReservationService::checkInWindow($r['start_time'], time()) === 'EARLY';
-        if ($early) {
-            $opensIn[] = $opens - time();
-        }
+        $opens  = $start - COLLECT_EARLY_MINUTES * 60;
       ?>
       <div class="col-md-6 col-xl-4">
         <div class="card h-100 shadow-sm">
@@ -52,36 +43,20 @@ $opensIn = [];   // seconds until each check-in window opens
               · <i class="bi bi-geo-alt me-1"></i><?= e($r['location']) ?></p>
 
             <?php if ($r['status'] === 'CONFIRMED'): ?>
-              <p class="small text-body-secondary mb-3">Check in between <?= date('H:i', $opens) ?> and <?= date('H:i', $closes) ?></p>
-              <?php if ($early): ?>
-                <button class="btn btn-secondary btn-sm" type="button" disabled><i class="bi bi-lock me-1"></i>Check-in opens at <?= date('H:i', $opens) ?></button>
-              <?php else: ?>
-                <form method="post" action="<?= $action ?>/check-in"><?= Csrf::field() ?>
-                  <button class="btn btn-primary btn-sm" type="submit" aria-label="Check in to <?= e($name) ?>"><i class="bi bi-box-arrow-in-right me-1"></i>Check in</button></form>
-              <?php endif; ?>
-
+              <p class="small text-body-secondary mb-0">Collect it from a Technician between <?= date('H:i', $opens) ?> and <?= e(substr($r['end_time'], 11, 5)) ?>.</p>
             <?php elseif ($r['status'] === 'IN_USE'): ?>
-              <p class="small text-body-secondary mb-3">Checked in at <?= e(substr($r['check_in_at'], 11, 5)) ?> · <?= duration_text((int) $r['used_minutes']) ?> so far
-                <?php if ($r['is_over']): ?><span class="d-block text-danger">Your booked time has ended. Please check out.</span><?php endif; ?></p>
-              <form method="post" action="<?= $action ?>/check-out"><?= Csrf::field() ?>
-                <button class="btn btn-primary btn-sm" type="submit" aria-label="Check out of <?= e($name) ?>"><i class="bi bi-box-arrow-right me-1"></i>Check out</button></form>
-
+              <p class="small text-body-secondary mb-0">Collected at <?= e(substr($r['check_in_at'], 11, 5)) ?> · <?= duration_text((int) $r['used_minutes']) ?> so far
+                <?php if ($r['is_over']): ?><span class="d-block text-danger">Your booked time has ended. Please return it to a Technician.</span><?php endif; ?></p>
             <?php elseif ($r['status'] === 'COMPLETED'): ?>
               <p class="small text-body-secondary mb-0">Used <?= e(substr($r['check_in_at'], 11, 5)) ?> – <?= e(substr($r['check_out_at'], 11, 5)) ?> (<?= duration_text((int) $r['used_minutes']) ?>)</p>
             <?php elseif ($r['status'] === 'NO_SHOW'): ?>
-              <p class="small text-body-secondary mb-0">You did not check in by <?= date('H:i', $closes) ?>, so the time was released.</p>
+              <p class="small text-body-secondary mb-0">No collection was recorded. If you did use it, ask a Technician to correct the record.</p>
             <?php else: ?>
-              <p class="small text-body-secondary mb-0">Waiting for the Administrator. You can check in once it is approved.</p>
+              <p class="small text-body-secondary mb-0">Waiting for the Administrator. You can collect it once it is approved.</p>
             <?php endif; ?>
           </div>
         </div>
       </div>
     <?php endforeach; ?>
   </div>
-<?php endif; ?>
-<?php if ($opensIn !== []): ?>
-  <script>
-    // Reload when the next check-in window opens, so the button becomes active by itself.
-    setTimeout(function () { location.reload(); }, <?= (min($opensIn) + 1) * 1000 ?>);
-  </script>
 <?php endif; ?>

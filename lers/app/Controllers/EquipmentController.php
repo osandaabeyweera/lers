@@ -51,7 +51,7 @@ final class EquipmentController
 
         if ($errors === []) {
             try {
-                Equipment::create($data);
+                EquipmentService::create(Auth::id(), $data);
                 flash('success', "Equipment {$data['asset_tag']} was added.");
                 redirect('/admin/equipment');
             } catch (PDOException $e) {

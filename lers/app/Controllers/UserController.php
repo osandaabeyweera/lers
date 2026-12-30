@@ -80,9 +80,9 @@ final class UserController
     public function deactivate(int $id): void
     {
         $this->act($id, function (string $name) use ($id): string {
-            [$cancelled, $closed] = UserService::deactivate(Auth::id(), $id);
+            [$cancelled, $hasEquipment] = UserService::deactivate(Auth::id(), $id);
             return "$name was deactivated and can no longer sign in." . cancelled_text($cancelled)
-                . ($closed > 0 ? ' They were checked out of the equipment they were using.' : '');
+                . ($hasEquipment ? ' They still have equipment: a Technician records its return.' : '');
         });
     }
 

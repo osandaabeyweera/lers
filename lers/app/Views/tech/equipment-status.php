@@ -1,6 +1,7 @@
 <?php
 /** @var array $items  the active equipment in the Technician's scope  @var array $categories  that scope, id => name */
 use App\Core\Csrf;
+use App\Services\EquipmentService;
 ?>
 <h1 class="h3 page-title mb-1">Equipment status</h1>
 <p class="small text-body-secondary mb-3">Your scope: <?= e(implode(', ', $categories) ?: 'not set yet. Ask the Administrator to choose your equipment categories.') ?></p>
@@ -17,7 +18,8 @@ use App\Core\Csrf;
             <td><?= e($item['location']) ?></td>
             <td class="col-fit">
               <?php if ($available): ?><span class="status status-available"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>available</span>
-              <?php else: ?><span class="status status-maintenance"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i>maintenance</span><?php endif; ?>
+              <?php else: ?><span class="status status-maintenance"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i>maintenance</span>
+                <?php if ($item['status_reason']): ?><div class="small text-body-secondary mt-1"><?= EquipmentService::MAINTENANCE_REASONS[$item['status_reason']] ?>, since <?= e(date('j M Y', strtotime($item['status_since']))) ?><?= $item['status_note'] ? '. ' . e($item['status_note']) : '' ?></div><?php endif; ?><?php endif; ?>
               <?php if ($item['in_use']): ?><div class="small text-body-secondary mt-1">In use now</div><?php endif; ?></td>
             <td><?= (int) $item['future_bookings'] ?></td>
             <td class="text-end">
@@ -48,8 +50,16 @@ use App\Core\Csrf;
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
       <div class="modal-body">
         <p>Nobody can book <strong data-field="name"></strong> until you set it to available again.</p>
+        <fieldset class="mb-3"><legend class="form-label fs-6 req">Reason</legend>
+          <?php foreach (EquipmentService::MAINTENANCE_REASONS as $value => $label): ?>
+            <div class="form-check"><input class="form-check-input" type="radio" name="reason" value="<?= $value ?>" id="reason-<?= $value ?>" required>
+              <label class="form-check-label" for="reason-<?= $value ?>"><?= $label ?></label></div>
+          <?php endforeach; ?>
+        </fieldset>
+        <div class="mb-3"><label for="maintNote" class="form-label">Note <span class="text-body-secondary">(optional)</span></label>
+          <input class="form-control" id="maintNote" name="note" maxlength="255"></div>
         <div class="alert alert-warning mb-0" data-field="warning"></div>
-        <p class="mt-3 mb-0" data-field="in-use">Someone is using it now. Their session is not ended, so speak to them first.</p>
+        <p class="mt-3 mb-0" data-field="in-use">Someone has it now. You can still record its return on the Handovers page.</p>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Back</button>
         <button type="submit" class="btn btn-warning">Set to maintenance</button></div>
@@ -59,6 +69,7 @@ use App\Core\Csrf;
 <script>
   document.getElementById('maintModal').addEventListener('show.bs.modal', function (event) {
     const data = event.relatedTarget.dataset, n = Number(data.bookings);
+    this.querySelector('form').reset();
     this.querySelector('form').action = data.action;
     this.querySelector('[data-field="name"]').textContent = data.name;
     this.querySelector('[data-field="in-use"]').hidden = data.inUse !== '1';

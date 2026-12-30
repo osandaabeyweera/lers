@@ -260,7 +260,8 @@ final class Validation
      */
     public static function reportRange(array $in): array
     {
-        $form   = ['group' => ($in['group'] ?? '') === 'role' ? 'role' : 'equipment'];
+        $group  = $in['group'] ?? '';
+        $form   = ['group' => in_array($group, ['role', 'week', 'month'], true) ? $group : 'equipment'];
         $errors = [];
         foreach (['from', 'to'] as $field) {
             $value = is_string($in[$field] ?? null) ? $in[$field] : '';
@@ -288,5 +289,71 @@ final class Validation
             $errors['rejection_reason'] = "Enter a message of 5–255 characters. $reader will see it.";
         }
         return [$reason, $errors];
+    }
+
+    /** The condition of equipment, from best to worst (FR-51). */
+    public const CONDITIONS = ['GOOD' => 'Good', 'MINOR_ISSUE' => 'Minor issue', 'DAMAGED' => 'Damaged', 'NOT_WORKING' => 'Not working'];
+
+    /** The condition a Technician records when equipment is collected or returned, with a note unless it is Good. */
+    public static function condition(string $condition, string $note): array
+    {
+        $note   = trim($note);
+        $errors = [];
+        if (!isset(self::CONDITIONS[$condition])) {
+            $errors['condition'] = 'Choose the condition of the equipment.';
+        } elseif ($condition !== 'GOOD' && $note === '') {
+            $errors['note'] = 'Describe the condition in the note.';
+        }
+        if (mb_strlen($note) > 255) {
+            $errors['note'] = 'Keep the note to 255 characters or fewer.';
+        }
+        return [['condition' => $condition, 'note' => $note ?: null], $errors];
+    }
+
+    /**
+     * A corrected usage record (FR-54, BR-20). Rules that need the booking or the clock are in HandoverService.
+     * An empty return time means the equipment is still out; then there is no condition at return.
+     */
+    public static function correction(array $in): array
+    {
+        $text   = fn (string $field): string => trim((string) ($in[$field] ?? ''));
+        $data   = ['reason' => $text('reason')];
+        $errors = [];
+        foreach (['check_in_at' => 'collected', 'check_out_at' => 'returned'] as $field => $what) {
+            $time = \DateTime::createFromFormat('!Y-m-d\TH:i', $text($field));
+            $data[$field] = $time && $time->format('Y-m-d\TH:i') === $text($field) ? $time->format('Y-m-d H:i:s') : null;
+            if ($data[$field] === null && ($field === 'check_in_at' || $text($field) !== '')) {
+                $errors[$field] = "Enter the date and time the equipment was $what.";
+            }
+        }
+        foreach (['out', 'in'] as $side) {
+            [$state, $wrong] = self::condition($text("condition_$side"), $text("note_$side"));
+            if ($side === 'in' && $text('check_out_at') === '') {
+                [$state, $wrong] = [['condition' => null, 'note' => null], []];
+            }
+            $data["condition_$side"] = $state['condition'];
+            $data["note_$side"]      = $state['note'];
+            foreach ($wrong as $field => $message) {
+                $errors["{$field}_$side"] = $message;
+            }
+        }
+        if (mb_strlen($data['reason']) < 5 || mb_strlen($data['reason']) > 255) {
+            $errors['reason'] = 'Say why you are correcting the record (5–255 characters).';
+        }
+        return [$data, $errors];
+    }
+
+    /** Why equipment goes to Maintenance (FR-55). */
+    public static function maintenance(array $in): array
+    {
+        $data   = ['reason' => (string) ($in['reason'] ?? ''), 'note' => trim((string) ($in['note'] ?? '')) ?: null];
+        $errors = [];
+        if (!in_array($data['reason'], ['PLANNED', 'BROKEN'], true)) {
+            $errors['reason'] = 'Choose why the equipment goes to maintenance.';
+        }
+        if (mb_strlen((string) $data['note']) > 255) {
+            $errors['note'] = 'Keep the note to 255 characters or fewer.';
+        }
+        return [$data, $errors];
     }
 }

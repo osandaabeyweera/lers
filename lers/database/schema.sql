@@ -3,7 +3,7 @@
 -- Database schema (MySQL 8.0). Follows the Chapter 01 ERD (Figure B.8)
 -- plus the failed_logins / locked_until columns added in Chapter 03 and
 -- CR-02 (docs/requirements-changes.md): profiles, default access, requests,
--- technician scope and ownership.
+-- technician scope and ownership. CR-05: conditions, corrections, status history.
 --
 -- Run in MySQL Workbench: File → Open SQL Script → this file → ⚡ (Execute all)
 -- WARNING: it drops and recreates the `lers` database, so all data is lost.
@@ -202,12 +202,69 @@ CREATE TABLE reservations (
 );
 
 -- ---------------------------------------------------------------------
--- usage_sessions: actual check-in / check-out (used from Chapter 07)
+-- usage_sessions: actual collection (check_in_at) and return (check_out_at),
+-- recorded by a Technician (CR-05). "out" = when it was collected, "in" = when it came back.
+-- Conditions are listed from best to worst: reports compare them (BR-21).
+-- NULL = not recorded (sessions from before CR-05).
 -- ---------------------------------------------------------------------
 CREATE TABLE usage_sessions (
   session_id     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   reservation_id INT UNSIGNED NOT NULL UNIQUE,
   check_in_at    DATETIME NOT NULL,
   check_out_at   DATETIME NULL,
-  CONSTRAINT fk_s_reservation FOREIGN KEY (reservation_id) REFERENCES reservations(reservation_id)
+  condition_out  ENUM('GOOD','MINOR_ISSUE','DAMAGED','NOT_WORKING') NULL,
+  note_out       VARCHAR(255) NULL,
+  collected_by   INT UNSIGNED NULL,
+  condition_in   ENUM('GOOD','MINOR_ISSUE','DAMAGED','NOT_WORKING') NULL,
+  note_in        VARCHAR(255) NULL,
+  returned_by    INT UNSIGNED NULL,
+  CONSTRAINT fk_s_reservation  FOREIGN KEY (reservation_id) REFERENCES reservations(reservation_id),
+  CONSTRAINT fk_s_collected_by FOREIGN KEY (collected_by)   REFERENCES users(user_id),
+  CONSTRAINT fk_s_returned_by  FOREIGN KEY (returned_by)    REFERENCES users(user_id)
+);
+
+-- ---------------------------------------------------------------------
+-- usage_corrections: what a usage record said before and after a Technician
+-- corrected it (FR-54, BR-20)
+-- ---------------------------------------------------------------------
+CREATE TABLE usage_corrections (
+  correction_id     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  reservation_id    INT UNSIGNED NOT NULL,
+  old_status        VARCHAR(20) NOT NULL,
+  new_status        VARCHAR(20) NOT NULL,
+  old_check_in_at   DATETIME NULL,
+  new_check_in_at   DATETIME NOT NULL,
+  old_check_out_at  DATETIME NULL,
+  new_check_out_at  DATETIME NULL,
+  old_condition_out VARCHAR(20) NULL,
+  new_condition_out VARCHAR(20) NOT NULL,
+  old_condition_in  VARCHAR(20) NULL,
+  new_condition_in  VARCHAR(20) NULL,
+  old_note_out      VARCHAR(255) NULL,
+  new_note_out      VARCHAR(255) NULL,
+  old_note_in       VARCHAR(255) NULL,
+  new_note_in       VARCHAR(255) NULL,
+  reason            VARCHAR(255) NOT NULL,
+  corrected_by      INT UNSIGNED NOT NULL,
+  corrected_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_uc_reservation  FOREIGN KEY (reservation_id) REFERENCES reservations(reservation_id),
+  CONSTRAINT fk_uc_corrected_by FOREIGN KEY (corrected_by)   REFERENCES users(user_id)
+);
+
+-- ---------------------------------------------------------------------
+-- equipment_status_history: when each item was Available, in Maintenance or
+-- Retired (FR-55). The row that applies now has no ended_at.
+-- ---------------------------------------------------------------------
+CREATE TABLE equipment_status_history (
+  history_id   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  equipment_id INT UNSIGNED NOT NULL,
+  status       ENUM('AVAILABLE','MAINTENANCE','RETIRED') NOT NULL,
+  reason       ENUM('PLANNED','BROKEN') NULL,           -- for MAINTENANCE; NULL = not recorded
+  note         VARCHAR(255) NULL,
+  changed_by   INT UNSIGNED NULL,
+  started_at   DATETIME NOT NULL,
+  ended_at     DATETIME NULL,
+  CONSTRAINT fk_esh_equipment  FOREIGN KEY (equipment_id) REFERENCES equipment(equipment_id),
+  CONSTRAINT fk_esh_changed_by FOREIGN KEY (changed_by)   REFERENCES users(user_id),
+  INDEX idx_esh_equipment (equipment_id, started_at)
 );

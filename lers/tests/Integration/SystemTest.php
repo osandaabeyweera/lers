@@ -68,21 +68,21 @@ final class SystemTest extends IntegrationTestCase
             [$sent, 'Booking rejected. The slot is free again and the Student sees your message.', 'student sees the reason', $sent], $steps);
     }
 
-    #[TestDox('ST-03 Book, check in, check out')]
+    #[TestDox('ST-03 Book, collect, return')]
     public function testUsageJourney(): void
     {
         $user = $this->browser()->login('researcher@lers.test');
+        $tech = $this->browser()->login('tech@lers.test');
         $steps = [$this->book($user, '14:00', '15:00')];
         $id = self::lastId();
         // move tomorrow's booking to now, instead of waiting for it
         TestApp::run('UPDATE reservations SET start_time = NOW(), end_time = NOW() + INTERVAL 1 HOUR WHERE reservation_id = ?', [$id]);
-        $user->get('/dashboard');
-        $steps[] = $user->post("/reservations/$id/check-in")->follow()->message('You are checked in. Remember to check out when you finish.');
-        $steps[] = $user->post("/reservations/$id/check-out")->follow()->message('Checked out. Used for 0 min, booked for 1 h.');
-        $steps[] = str_contains($user->get('/reservations')->body, 'completed') ? 'listed as completed' : 'not completed';
+        $steps[] = $tech->post("/tech/handovers/$id/collect", ['condition' => 'GOOD'])->follow()->message('Collection recorded.');
+        $steps[] = str_contains($user->get('/dashboard')->body, 'Collected at') ? 'user sees the collection' : 'collection not shown';
+        $steps[] = $tech->post("/tech/handovers/$id/return", ['condition' => 'GOOD'])->follow()->message('Return recorded. Used for 0 min, booked for 1 h.');
+        $steps[] = str_contains($user->get('/reservations')->body, '</i>used</span>') ? 'listed as used' : 'not used';
 
-        $this->check('ST-03', 'Book, check in, check out', 'researcher books FM-01, checks in when it starts, then checks out',
-            ['Booking confirmed.', 'You are checked in. Remember to check out when you finish.',
-             'Checked out. Used for 0 min, booked for 1 h.', 'listed as completed'], $steps);
+        $this->check('ST-03', 'Book, collect, return', 'researcher books FM-01; the technician records the collection when it starts, then the return',
+            ['Booking confirmed.', 'Collection recorded.', 'user sees the collection', 'Return recorded. Used for 0 min, booked for 1 h.', 'listed as used'], $steps);
     }
 }

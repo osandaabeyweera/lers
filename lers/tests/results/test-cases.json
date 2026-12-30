@@ -1,5 +1,5 @@
 {
-    "run": "2026-12-30T00:13:10+05:30",
+    "run": "2026-12-30T21:30:47+05:30",
     "php": "8.5.12",
     "phpunit": "12.5.48",
     "cases": {
@@ -312,59 +312,59 @@
             "pass": true
         },
         "IT-45": {
-            "title": "Check in inside the window",
-            "input": "booking starts in 5 minutes",
-            "expected": "button shown; You are checked in. Remember to check out when you finish.; IN_USE, 1 sessions, 1 open; check-out button shown",
-            "actual": "button shown; You are checked in. Remember to check out when you finish.; IN_USE, 1 sessions, 1 open; check-out button shown",
+            "title": "Technician records a collection",
+            "input": "booking starts in 5 minutes; condition Minor issue with a note",
+            "expected": "collect offered; Collection recorded.; IN_USE, 1 sessions, 1 open; MINOR_ISSUE, Scratch on the lid, by 2; return offered",
+            "actual": "collect offered; Collection recorded.; IN_USE, 1 sessions, 1 open; MINOR_ISSUE, Scratch on the lid, by 2; return offered",
             "pass": true
         },
         "IT-46": {
-            "title": "Check in before the window opens",
+            "title": "Collection more than 10 minutes before the start",
             "input": "booking starts in 30 minutes; request sent anyway",
-            "expected": "button disabled; opening time shown; CONFIRMED, 0 sessions, 0 open",
-            "actual": "button disabled; opening time shown; CONFIRMED, 0 sessions, 0 open",
+            "expected": "collect not offered; opening time shown; CONFIRMED, 0 sessions, 0 open",
+            "actual": "collect not offered; opening time shown; CONFIRMED, 0 sessions, 0 open",
             "pass": true
         },
         "IT-47": {
-            "title": "No check-in by 15 minutes after the start",
-            "input": "one booking started 16 minutes ago, one 14 minutes ago; open the dashboard, then check in to the first",
-            "expected": "NO_SHOW, 0 sessions, 0 open; CONFIRMED, 0 sessions, 0 open; refused as a no-show; NO_SHOW, 0 sessions, 0 open",
-            "actual": "NO_SHOW, 0 sessions, 0 open; CONFIRMED, 0 sessions, 0 open; refused as a no-show; NO_SHOW, 0 sessions, 0 open",
+            "title": "A booking becomes a no-show when it ends",
+            "input": "one booking ended a minute ago, one has 10 minutes left; nobody collected; then record both",
+            "expected": "NO_SHOW, 0 sessions, 0 open; CONFIRMED, 0 sessions, 0 open; This booking was marked as a no-show. If the equipment was collected, correct the record.; IN_USE, 1 sessions, 1 open",
+            "actual": "NO_SHOW, 0 sessions, 0 open; CONFIRMED, 0 sessions, 0 open; This booking was marked as a no-show. If the equipment was collected, correct the record.; IN_USE, 1 sessions, 1 open",
             "pass": true
         },
         "IT-48": {
-            "title": "Check in to and out of another user's booking",
-            "input": "student sends the researcher's reservation ids",
-            "expected": "Reservation not found.; Reservation not found.; CONFIRMED, 0 sessions, 0 open; IN_USE, 1 sessions, 1 open",
-            "actual": "Reservation not found.; Reservation not found.; CONFIRMED, 0 sessions, 0 open; IN_USE, 1 sessions, 1 open",
+            "title": "Lab Users can no longer record their own use",
+            "input": "researcher sends the old check-in address and every handover address",
+            "expected": "told where to go; 404; 403; 403; 403; 403; CONFIRMED, 0 sessions, 0 open; IN_USE, 1 sessions, 1 open",
+            "actual": "told where to go; 404; 403; 403; 403; 403; CONFIRMED, 0 sessions, 0 open; IN_USE, 1 sessions, 1 open",
             "pass": true
         },
         "IT-49": {
-            "title": "Check in twice",
-            "input": "the same check-in request sent two times",
-            "expected": "You are already checked in to this booking.; IN_USE, 1 sessions, 1 open",
-            "actual": "You are already checked in to this booking.; IN_USE, 1 sessions, 1 open",
+            "title": "Two Technicians record the same collection at the same moment",
+            "input": "a second collection is sent while the first is being saved",
+            "expected": "second request waited; This collection is already recorded.; IN_USE, 1 sessions, 1 open",
+            "actual": "second request waited; This collection is already recorded.; IN_USE, 1 sessions, 1 open",
             "pass": true
         },
         "IT-50": {
-            "title": "Check out early, then again",
-            "input": "one-hour booking, checked in 35 minutes ago",
-            "expected": "Checked out. Used for 35 min, booked for 1 h.; You have already checked out of this booking.; COMPLETED, 1 sessions, 0 open",
-            "actual": "Checked out. Used for 35 min, booked for 1 h.; You have already checked out of this booking.; COMPLETED, 1 sessions, 0 open",
+            "title": "Early return, then again",
+            "input": "one-hour booking, collected 35 minutes ago",
+            "expected": "Return recorded. Used for 35 min, booked for 1 h.; This return is already recorded.; COMPLETED, 1 sessions, 0 open",
+            "actual": "Return recorded. Used for 35 min, booked for 1 h.; This return is already recorded.; COMPLETED, 1 sessions, 0 open",
             "pass": true
         },
         "IT-51": {
-            "title": "Forgotten check-out from two days ago",
-            "input": "session open since two days ago",
-            "expected": "still listed with a reminder; Checked out. Used for 48 h, booked for 1 h.; COMPLETED, 1 sessions, 0 open",
-            "actual": "still listed with a reminder; Checked out. Used for 48 h, booked for 1 h.; COMPLETED, 1 sessions, 0 open",
+            "title": "Equipment out since two days ago",
+            "input": "one item out since two days ago, one whose booking ended 10 minutes ago",
+            "expected": "user is reminded; 1 overdue; shown on the dashboard; Return recorded. Used for 48 h, booked for 1 h.; COMPLETED, 1 sessions, 0 open",
+            "actual": "user is reminded; 1 overdue; shown on the dashboard; Return recorded. Used for 48 h, booked for 1 h.; COMPLETED, 1 sessions, 0 open",
             "pass": true
         },
         "IT-52": {
-            "title": "Check in to a booking that is waiting for approval",
+            "title": "Collection for a booking that is waiting for approval",
             "input": "pending booking starts in 5 minutes",
-            "expected": "Only a confirmed booking can be checked in.; PENDING_APPROVAL, 0 sessions, 0 open",
-            "actual": "Only a confirmed booking can be checked in.; PENDING_APPROVAL, 0 sessions, 0 open",
+            "expected": "Only a confirmed booking can be collected.; PENDING_APPROVAL, 0 sessions, 0 open",
+            "actual": "Only a confirmed booking can be collected.; PENDING_APPROVAL, 0 sessions, 0 open",
             "pass": true
         },
         "IT-53": {
@@ -375,10 +375,10 @@
             "pass": true
         },
         "IT-54": {
-            "title": "Administrator sends a check-in request",
-            "input": "admin sends check-in for a confirmed booking",
-            "expected": "HTTP 403; CONFIRMED, 0 sessions, 0 open",
-            "actual": "HTTP 403; CONFIRMED, 0 sessions, 0 open",
+            "title": "Administrator opens and sends handover requests",
+            "input": "admin opens Handovers and records a collection",
+            "expected": "403; 403; CONFIRMED, 0 sessions, 0 open",
+            "actual": "403; 403; CONFIRMED, 0 sessions, 0 open",
             "pass": true
         },
         "IT-55": {
@@ -438,8 +438,8 @@
             "pass": true
         },
         "IT-63": {
-            "title": "Maintenance while one user is working and another is about to check in",
-            "input": "one booking in use, one started 5 minutes ago without check-in, one missed an hour ago",
+            "title": "Maintenance while one user is working and another has not collected yet",
+            "input": "one booking in use, one started 30 minutes ago and not collected, one missed an hour ago",
             "expected": "IN_USE; CANCELLED; NO_SHOW",
             "actual": "IN_USE; CANCELLED; NO_SHOW",
             "pass": true
@@ -487,10 +487,10 @@
             "pass": true
         },
         "IT-70": {
-            "title": "Role change while the user is checked in",
+            "title": "Role change while the user has equipment",
             "input": "Demo Student is using SP-01; new role Administrator",
-            "expected": "This user is checked in to equipment now. Change the role after they check out.; Demo Student, student@lers.test, STUDENT, active; 0 cancelled",
-            "actual": "This user is checked in to equipment now. Change the role after they check out.; Demo Student, student@lers.test, STUDENT, active; 0 cancelled",
+            "expected": "This user has equipment now. Change the role after its return is recorded.; Demo Student, student@lers.test, STUDENT, active; 0 cancelled",
+            "actual": "This user has equipment now. Change the role after its return is recorded.; Demo Student, student@lers.test, STUDENT, active; 0 cancelled",
             "pass": true
         },
         "IT-71": {
@@ -614,7 +614,7 @@
         },
         "IT-88": {
             "title": "Report by equipment",
-            "input": "SP-01: 1 h no-show, 2 h booked and 1.5 h used; MC-01: 1 h booked and 1.1 h used, 1 h not checked out; one cancelled and one older booking",
+            "input": "SP-01: 1 h no-show, 2 h booked and 1.5 h used; MC-01: 1 h booked and 1.1 h used, 1 h not returned; one cancelled and one older booking",
             "expected": "5.0, 2.6, 52%, 1, 1; Compound Microscope MC-01 | 2 | 2.0 | 1.1 | 55% | 0 | 1; High-Speed Centrifuge CF-01 | 0 | 0.0 | 0.0 | – | 0 | 0; UV-Vis Spectrophotometer SP-01 | 2 | 3.0 | 1.5 | 50% | 1 | 0",
             "actual": "5.0, 2.6, 52%, 1, 1; Compound Microscope MC-01 | 2 | 2.0 | 1.1 | 55% | 0 | 1; High-Speed Centrifuge CF-01 | 0 | 0.0 | 0.0 | – | 0 | 0; UV-Vis Spectrophotometer SP-01 | 2 | 3.0 | 1.5 | 50% | 1 | 0",
             "pass": true
@@ -627,15 +627,15 @@
             "pass": true
         },
         "IT-90": {
-            "title": "List of sessions not checked out",
-            "input": "one MC-01 session of the student has no check-out",
+            "title": "List of overdue equipment",
+            "input": "one MC-01 session of the student has no return",
             "expected": "Compound Microscope MC-01 | Demo Student student@lers.test | Mon 28 Dec 2026 15:00 – 16:00 | 15:05",
             "actual": "Compound Microscope MC-01 | Demo Student student@lers.test | Mon 28 Dec 2026 15:00 – 16:00 | 15:05",
             "pass": true
         },
         "IT-91": {
             "title": "Missed booking is counted as soon as the report is opened",
-            "input": "confirmed booking 2 days ago, nobody checked in or opened the app since",
+            "input": "confirmed booking 2 days ago, nobody collected or opened the app since",
             "expected": "Researcher | 1 | 1.0 | 0.0 | 0% | 1 | 0; NO_SHOW",
             "actual": "Researcher | 1 | 1.0 | 0.0 | 0% | 1 | 0; NO_SHOW",
             "pass": true
@@ -643,8 +643,8 @@
         "IT-92": {
             "title": "CSV export of the displayed report",
             "input": "the report by role, exported",
-            "expected": "HTTP 200; ﻿Role,Bookings,\"Scheduled hours\",\"Actual hours\",\"Utilisation %\",No-shows,\"Not checked out\"; Researcher,2,3.00,1.50,50,1,0; Student,2,2.00,1.10,55,0,1",
-            "actual": "HTTP 200; ﻿Role,Bookings,\"Scheduled hours\",\"Actual hours\",\"Utilisation %\",No-shows,\"Not checked out\"; Researcher,2,3.00,1.50,50,1,0; Student,2,2.00,1.10,55,0,1",
+            "expected": "HTTP 200; ﻿Role,Bookings,\"Scheduled hours\",\"Actual hours\",\"Utilisation %\",No-shows,Overdue; Researcher,2,3.00,1.50,50,1,0; Student,2,2.00,1.10,55,0,1",
+            "actual": "HTTP 200; ﻿Role,Bookings,\"Scheduled hours\",\"Actual hours\",\"Utilisation %\",No-shows,Overdue; Researcher,2,3.00,1.50,50,1,0; Student,2,2.00,1.10,55,0,1",
             "pass": true
         },
         "IT-93": {
@@ -663,9 +663,9 @@
         },
         "IT-95": {
             "title": "Reports are for the Administrator only",
-            "input": "technician and researcher open the page and the CSV address",
-            "expected": "403 and 403; 403 and 403",
-            "actual": "403 and 403; 403 and 403",
+            "input": "technician and researcher open every report page and CSV address",
+            "expected": "403 403 403 403 403 403 403 403; 403 403 403 403 403 403 403 403",
+            "actual": "403 403 403 403 403 403 403 403; 403 403 403 403 403 403 403 403",
             "pass": true
         },
         "IT-96": {
@@ -872,10 +872,10 @@
             "pass": true
         },
         "IT-125": {
-            "title": "Admin deactivates a user who is checked in",
-            "input": "Demo Student checked in 20 minutes ago and has one pending request",
-            "expected": "Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled. They were checked out of the equipment they were using.; COMPLETED; used for 20 minutes",
-            "actual": "Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled. They were checked out of the equipment they were using.; COMPLETED; used for 20 minutes",
+            "title": "Admin deactivates a user who has equipment",
+            "input": "Demo Student collected SP-01 20 minutes ago and has one pending request; the technician records the return afterwards",
+            "expected": "Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled. They still have equipment: a Technician records its return.; IN_USE; COMPLETED; used for 20 minutes",
+            "actual": "Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled. They still have equipment: a Technician records its return.; IN_USE; COMPLETED; used for 20 minutes",
             "pass": true
         },
         "IT-126": {
@@ -913,6 +913,139 @@
             "actual": "300 seconds on the page; no time of its own in lers.css",
             "pass": true
         },
+        "IT-131": {
+            "title": "Condition missing or without a note",
+            "input": "collection without a condition; Damaged without a note",
+            "expected": "Choose the condition of the equipment.; Describe the condition in the note.; CONFIRMED, 0 sessions, 0 open",
+            "actual": "Choose the condition of the equipment.; Describe the condition in the note.; CONFIRMED, 0 sessions, 0 open",
+            "pass": true
+        },
+        "IT-132": {
+            "title": "Next collection while the item is still out",
+            "input": "the student is late; collection and no-show for the researcher's booking; then the return and the collection",
+            "expected": "collect not offered; Demo Student still has this equipment. Record its return first.; Demo Student still has this equipment, so this is not a no-show. Record its return first.; IN_USE, 1 sessions, 1 open",
+            "actual": "collect not offered; Demo Student still has this equipment. Record its return first.; Demo Student still has this equipment, so this is not a no-show. Record its return first.; IN_USE, 1 sessions, 1 open",
+            "pass": true
+        },
+        "IT-133": {
+            "title": "Equipment not returned in time is not a no-show of the next user",
+            "input": "the student still has SP-01 when the booking of the researcher ends",
+            "expected": "CANCELLED, 0 sessions, 0 open; user sees the reason",
+            "actual": "CANCELLED, 0 sessions, 0 open; user sees the reason",
+            "pass": true
+        },
+        "IT-134": {
+            "title": "Damaged equipment goes to maintenance",
+            "input": "returned Not working; first without an answer, then with yes; one upcoming booking",
+            "expected": "Choose whether to set the equipment to maintenance.; Return recorded. Used for 30 min, booked for 1 h. 1 upcoming booking was cancelled.; COMPLETED; CANCELLED; MAINTENANCE; AVAILABLE ended; MAINTENANCE BROKEN Lamp does not switch on now",
+            "actual": "Choose whether to set the equipment to maintenance.; Return recorded. Used for 30 min, booked for 1 h. 1 upcoming booking was cancelled.; COMPLETED; CANCELLED; MAINTENANCE; AVAILABLE ended; MAINTENANCE BROKEN Lamp does not switch on now",
+            "pass": true
+        },
+        "IT-135": {
+            "title": "Damaged equipment stays in use when the Technician says no",
+            "input": "returned Damaged, maintenance: no",
+            "expected": "COMPLETED; CONFIRMED; AVAILABLE",
+            "actual": "COMPLETED; CONFIRMED; AVAILABLE",
+            "pass": true
+        },
+        "IT-136": {
+            "title": "Mark as no-show before the end",
+            "input": "one booking started 10 minutes ago, one 20 minutes ago",
+            "expected": "no-show not offered; no-show offered; refused; CONFIRMED; Marked as a no-show. The rest of the time is free for others.; NO_SHOW",
+            "actual": "no-show not offered; no-show offered; refused; CONFIRMED; Marked as a no-show. The rest of the time is free for others.; NO_SHOW",
+            "pass": true
+        },
+        "IT-137": {
+            "title": "A no-show is corrected to used",
+            "input": "collected 10:05, returned 10:50, damaged at return",
+            "expected": "Record corrected. The booking is shown as used.; COMPLETED; 10:05:00, 10:50:00, GOOD, DAMAGED, Broken clip, 2, 2; NO_SHOW, COMPLETED, no times, Forgot to record it, 2",
+            "actual": "Record corrected. The booking is shown as used.; COMPLETED; 10:05:00, 10:50:00, GOOD, DAMAGED, Broken clip, 2, 2; NO_SHOW, COMPLETED, no times, Forgot to record it, 2",
+            "pass": true
+        },
+        "IT-138": {
+            "title": "A no-show is corrected while the equipment is still out",
+            "input": "only the collection time is filled in",
+            "expected": "IN_USE; 10:05:00, out, GOOD, 2; return offered",
+            "actual": "IN_USE; 10:05:00, out, GOOD, 2; return offered",
+            "pass": true
+        },
+        "IT-139": {
+            "title": "Corrections that can not be right",
+            "input": "overlap; collection at the end; return before collection; return tomorrow; no reason; then valid times",
+            "expected": "Demo Student had this equipment from 28 Dec 10:20 to 28 Dec 10:40, so these times overlap.; The collection must be between 09:50 and 11:00 on 28 Dec 2026.; The return must be after the collection.; The times can't be in the future.; Say why you are correcting the record (5–255 characters).; COMPLETED; 10:40:00, 10:55:00, GOOD, GOOD, 2, 2",
+            "actual": "Demo Student had this equipment from 28 Dec 10:20 to 28 Dec 10:40, so these times overlap.; The collection must be between 09:50 and 11:00 on 28 Dec 2026.; The return must be after the collection.; The times can't be in the future.; Say why you are correcting the record (5–255 characters).; COMPLETED; 10:40:00, 10:55:00, GOOD, GOOD, 2, 2",
+            "pass": true
+        },
+        "IT-140": {
+            "title": "A used booking is corrected",
+            "input": "return time removed; then changed from 10:58 to 10:30, collection not changed",
+            "expected": "Enter when the equipment was returned.; 10:02:33, 10:30:00, GOOD, GOOD; old times shown",
+            "actual": "Enter when the equipment was returned.; 10:02:33, 10:30:00, GOOD, GOOD; old times shown",
+            "pass": true
+        },
+        "IT-141": {
+            "title": "Handovers outside the scope",
+            "input": "Spectroscopy is removed from the scope; list, collect, return, no-show and correct SP-01",
+            "expected": "not listed; This equipment is outside your scope. The Administrator sets which categories you look after.; This equipment is outside your scope. The Administrator sets which categories you look after.; This equipment is outside your scope. The Administrator sets which categories you look after.; 404; CONFIRMED; IN_USE; NO_SHOW",
+            "actual": "not listed; This equipment is outside your scope. The Administrator sets which categories you look after.; This equipment is outside your scope. The Administrator sets which categories you look after.; This equipment is outside your scope. The Administrator sets which categories you look after.; 404; CONFIRMED; IN_USE; NO_SHOW",
+            "pass": true
+        },
+        "IT-142": {
+            "title": "Early collection while another booking still runs",
+            "input": "the student's booking ends in 5 minutes and is not collected; the researcher's starts then",
+            "expected": "Another user has booked this equipment until 21:35. If they are not coming, mark their booking as a no-show first.; NO_SHOW; IN_USE",
+            "actual": "Another user has booked this equipment until 21:35. If they are not coming, mark their booking as a no-show first.; NO_SHOW; IN_USE",
+            "pass": true
+        },
+        "IT-143": {
+            "title": "Maintenance needs a reason, and new equipment starts a history",
+            "input": "MC-01 to maintenance without and with a reason, then available; admin adds NW-01",
+            "expected": "Choose why the equipment goes to maintenance.; AVAILABLE ended; MAINTENANCE PLANNED Yearly service 2 ended; AVAILABLE 2 now; AVAILABLE 1 now",
+            "actual": "Choose why the equipment goes to maintenance.; AVAILABLE ended; MAINTENANCE PLANNED Yearly service 2 ended; AVAILABLE 2 now; AVAILABLE 1 now",
+            "pass": true
+        },
+        "IT-144": {
+            "title": "Equipment report",
+            "input": "5 days = 50 lab hours per item; SP-01 used 1.5 h; MC-01 used 1.1 h and 1.9 h, 5 h planned maintenance and 10 h broken; then only Microscopy",
+            "expected": "UV-Vis Spectrophotometer SP-01 | available | 1 | 1.53% | 48.597% | 0.00%; Compound Microscope MC-01 | available | 2 | 3.06% | 32.064% | 15.030%; Digital Oscilloscope OS-01 | maintenance | 0 | 0.00% | 0.00% | 50.0100%; 2 | 3.0 | 32.0 | 15.0; Compound Microscope MC-01 | available | 2 | 3.06% | 32.064% | 15.030%",
+            "actual": "UV-Vis Spectrophotometer SP-01 | available | 1 | 1.53% | 48.597% | 0.00%; Compound Microscope MC-01 | available | 2 | 3.06% | 32.064% | 15.030%; Digital Oscilloscope OS-01 | maintenance | 0 | 0.00% | 0.00% | 50.0100%; 2 | 3.0 | 32.0 | 15.0; Compound Microscope MC-01 | available | 2 | 3.06% | 32.064% | 15.030%",
+            "pass": true
+        },
+        "IT-145": {
+            "title": "Time from before the status history",
+            "input": "history starts 2 days ago; report over the last 5 days",
+            "expected": "High-Speed Centrifuge CF-01 | available | 0 | 0.00% | 20.040% | 0.00% | 30.060%",
+            "actual": "High-Speed Centrifuge CF-01 | available | 0 | 0.00% | 20.040% | 0.00% | 30.060%",
+            "pass": true
+        },
+        "IT-146": {
+            "title": "User report",
+            "input": "7 days; student: 3 borrowed, one came back worse, one was damaged before, one returned 16 minutes late, one 15; one no-show",
+            "expected": "Demo Student student@lers.test | Student | 3 | 3.0 | 3.5 | 1 | 1 | 1; Demo Researcher researcher@lers.test | Researcher | 0 | 0.0 | 0.0 | 0 | 0 | 0",
+            "actual": "Demo Student student@lers.test | Student | 3 | 3.0 | 3.5 | 1 | 1 | 1; Demo Researcher researcher@lers.test | Researcher | 0 | 0.0 | 0.0 | 0 | 0 | 0",
+            "pass": true
+        },
+        "IT-147": {
+            "title": "Everything one user borrowed",
+            "input": "the same bookings, the page of the student; a user who does not exist",
+            "expected": "UV-Vis Spectrophotometer SP-01 | Tue 29 Dec 2026, 10:00 – 11:00 | no show | – | –; UV-Vis Spectrophotometer SP-01 | Mon 28 Dec 2026, 10:00 – 11:00 | used overdue | 10:00 · Good | 11:16 · Minor issue; UV-Vis Spectrophotometer SP-01 | Sun 27 Dec 2026, 10:00 – 11:00 | used | 10:00 · Damaged | 11:15 · Damaged; UV-Vis Spectrophotometer SP-01 | Sat 26 Dec 2026, 10:00 – 11:00 | used damage | 10:00 · Good | 11:00 · Damaged; 404",
+            "actual": "UV-Vis Spectrophotometer SP-01 | Tue 29 Dec 2026, 10:00 – 11:00 | no show | – | –; UV-Vis Spectrophotometer SP-01 | Mon 28 Dec 2026, 10:00 – 11:00 | used overdue | 10:00 · Good | 11:16 · Minor issue; UV-Vis Spectrophotometer SP-01 | Sun 27 Dec 2026, 10:00 – 11:00 | used | 10:00 · Damaged | 11:15 · Damaged; UV-Vis Spectrophotometer SP-01 | Sat 26 Dec 2026, 10:00 – 11:00 | used damage | 10:00 · Good | 11:00 · Damaged; 404",
+            "pass": true
+        },
+        "IT-148": {
+            "title": "Comparison by month",
+            "input": "the last 5 days, which can be in one or two months: all lines added up",
+            "expected": "4 bookings, 5 h booked, 4.5 h used; 4.5 h in use, 65 h out of use, 55 h planned, 10 h broken",
+            "actual": "4 bookings, 5 h booked, 4.5 h used; 4.5 h in use, 65 h out of use, 55 h planned, 10 h broken",
+            "pass": true
+        },
+        "IT-149": {
+            "title": "CSV export of the new reports",
+            "input": "equipment, users, one user and the comparison by equipment",
+            "expected": "6; \"Demo Student\",student@lers.test,Student,3,3.0,3.52,1,1,1; 5; 14; 14",
+            "actual": "6; \"Demo Student\",student@lers.test,Student,3,3.0,3.52,1,1,1; 5; 14; 14",
+            "pass": true
+        },
         "ST-01": {
             "title": "Request, approve, cancel, book again",
             "input": "student requests FM-01; admin approves; researcher tries the same time; student cancels; researcher tries again",
@@ -928,10 +1061,10 @@
             "pass": true
         },
         "ST-03": {
-            "title": "Book, check in, check out",
-            "input": "researcher books FM-01, checks in when it starts, then checks out",
-            "expected": "Booking confirmed.; You are checked in. Remember to check out when you finish.; Checked out. Used for 0 min, booked for 1 h.; listed as completed",
-            "actual": "Booking confirmed.; You are checked in. Remember to check out when you finish.; Checked out. Used for 0 min, booked for 1 h.; listed as completed",
+            "title": "Book, collect, return",
+            "input": "researcher books FM-01; the technician records the collection when it starts, then the return",
+            "expected": "Booking confirmed.; Collection recorded.; user sees the collection; Return recorded. Used for 0 min, booked for 1 h.; listed as used",
+            "actual": "Booking confirmed.; Collection recorded.; user sees the collection; Return recorded. Used for 0 min, booked for 1 h.; listed as used",
             "pass": true
         },
         "UT-01": {
@@ -1306,29 +1439,29 @@
             "pass": true
         },
         "UT-54": {
-            "title": "Check-in window at 09:49:59",
-            "input": "booking starts 10:00, now 09:49:59",
+            "title": "Collection at 09:49:59",
+            "input": "booking 10:00 – 11:00, now 09:49:59",
             "expected": "EARLY",
             "actual": "EARLY",
             "pass": true
         },
         "UT-55": {
-            "title": "Check-in window at 09:50:00",
-            "input": "booking starts 10:00, now 09:50:00",
+            "title": "Collection at 09:50:00",
+            "input": "booking 10:00 – 11:00, now 09:50:00",
             "expected": "OPEN",
             "actual": "OPEN",
             "pass": true
         },
         "UT-56": {
-            "title": "Check-in window at 10:15:00",
-            "input": "booking starts 10:00, now 10:15:00",
+            "title": "Collection at 10:59:59",
+            "input": "booking 10:00 – 11:00, now 10:59:59",
             "expected": "OPEN",
             "actual": "OPEN",
             "pass": true
         },
         "UT-57": {
-            "title": "Check-in window at 10:15:01",
-            "input": "booking starts 10:00, now 10:15:01",
+            "title": "Collection at 11:00:00",
+            "input": "booking 10:00 – 11:00, now 11:00:00",
             "expected": "CLOSED",
             "actual": "CLOSED",
             "pass": true
@@ -1541,6 +1674,76 @@
             "input": "\"r\" × 255, then × 256",
             "expected": "No errors; reason: Keep the reason to 255 characters or fewer.",
             "actual": "No errors; reason: Keep the reason to 255 characters or fewer.",
+            "pass": true
+        },
+        "UT-88": {
+            "title": "Condition and note",
+            "input": "Good without a note; Minor issue without and with one; unknown condition; note of 256 characters",
+            "expected": "No errors; note; No errors; condition; note",
+            "actual": "No errors; note; No errors; condition; note",
+            "pass": true
+        },
+        "UT-89": {
+            "title": "Correction form",
+            "input": "complete; still out; impossible date; no collection; damaged without a note; no condition at return; short reason",
+            "expected": "No errors; No errors; check_out_at; check_in_at; note_in; condition_in; reason",
+            "actual": "No errors; No errors; check_out_at; check_in_at; note_in; condition_in; reason",
+            "pass": true
+        },
+        "UT-90": {
+            "title": "Only lab hours count",
+            "input": "two days; used from 17:00 on day 1 to 09:00 on day 2",
+            "expected": "lab: 20.0; in_use: 2.0; idle: 18.0",
+            "actual": "lab: 20.0; in_use: 2.0; idle: 18.0",
+            "pass": true
+        },
+        "UT-91": {
+            "title": "Use during maintenance counts as use",
+            "input": "broken from day 1 12:00 to day 2 10:00; the item was still out until 13:00",
+            "expected": "lab: 20.0; in_use: 2.0; idle: 11.0; broken: 7.0",
+            "actual": "lab: 20.0; in_use: 2.0; idle: 11.0; broken: 7.0",
+            "pass": true
+        },
+        "UT-92": {
+            "title": "Time outside the periods and the report is left out",
+            "input": "item added day 1 10:00, retired day 2 09:00; report ends day 2 12:00",
+            "expected": "lab: 9.0; idle: 9.0",
+            "actual": "lab: 9.0; idle: 9.0",
+            "pass": true
+        },
+        "UT-93": {
+            "title": "Status history of one item",
+            "input": "added day 1, history from day 2: available 4 h (used 1 h), planned 3 h, no reason 1 h, then retired",
+            "expected": "lab: 18.0; in_use: 1.0; idle: 3.0; planned: 3.0; no_reason: 1.0; not_recorded: 10.0",
+            "actual": "lab: 18.0; in_use: 1.0; idle: 3.0; planned: 3.0; no_reason: 1.0; not_recorded: 10.0",
+            "pass": true
+        },
+        "UT-94": {
+            "title": "Bookings by week",
+            "input": "3 December to 2 January; bookings on Sunday 6, Monday 7 December and 1 January",
+            "expected": "3 Dec – 6 Dec 2026: 1; 7 Dec – 13 Dec 2026: 1; 14 Dec – 20 Dec 2026: 0; 21 Dec – 27 Dec 2026: 0; 28 Dec – 2 Jan 2027: 1",
+            "actual": "3 Dec – 6 Dec 2026: 1; 7 Dec – 13 Dec 2026: 1; 14 Dec – 20 Dec 2026: 0; 21 Dec – 27 Dec 2026: 0; 28 Dec – 2 Jan 2027: 1",
+            "pass": true
+        },
+        "UT-95": {
+            "title": "Months",
+            "input": "31 January to 1 April",
+            "expected": "January 2026; February 2026; March 2026; April 2026",
+            "actual": "January 2026; February 2026; March 2026; April 2026",
+            "pass": true
+        },
+        "UT-96": {
+            "title": "Times borrowed per week",
+            "input": "3 times in 7 days; 3 times in 14 days; none",
+            "expected": "3.0; 1.5; 0.0",
+            "actual": "3.0; 1.5; 0.0",
+            "pass": true
+        },
+        "UT-97": {
+            "title": "Overlapping sessions count once",
+            "input": "one day; sessions 12:00 – 13:00, 09:00 – 11:00 and 10:00 – 12:00",
+            "expected": "lab: 10.0; in_use: 4.0; idle: 6.0",
+            "actual": "lab: 10.0; in_use: 4.0; idle: 6.0",
             "pass": true
         }
     }

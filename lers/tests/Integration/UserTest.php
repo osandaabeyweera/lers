@@ -96,13 +96,13 @@ final class UserTest extends IntegrationTestCase
              self::cancelled('Account role changed')]);
     }
 
-    #[TestDox('IT-70 Role change while the user is checked in')]
+    #[TestDox('IT-70 Role change while the user has equipment')]
     public function testRoleChangeInUse(): void
     {
         TestApp::run("INSERT INTO reservations (user_id, equipment_id, start_time, end_time, status) VALUES (4, 1, NOW(), NOW() + INTERVAL 1 HOUR, 'IN_USE')");
-        $msg = 'This user is checked in to equipment now. Change the role after they check out.';
+        $msg = 'This user has equipment now. Change the role after its return is recorded.';
         $b   = $this->admin()->post('/admin/users/4', self::form('Demo Student', 'student@lers.test', 'ADMIN'));
-        $this->check('IT-70', 'Role change while the user is checked in', 'Demo Student is using SP-01; new role Administrator',
+        $this->check('IT-70', 'Role change while the user has equipment', 'Demo Student is using SP-01; new role Administrator',
             [$msg, 'Demo Student, student@lers.test, STUDENT, active', '0 cancelled'], [$b->message($msg), self::user(4), self::cancelled('Account role changed')]);
     }
 
@@ -139,18 +139,20 @@ final class UserTest extends IntegrationTestCase
              self::cancelled('Account deactivated'), TestApp::value("SELECT COUNT(*) FROM reservations WHERE status = 'PENDING_APPROVAL'") . ' other requests still pending']);
     }
 
-    #[TestDox('IT-125 Admin deactivates a user who is checked in')]
+    #[TestDox('IT-125 Admin deactivates a user who has equipment')]
     public function testDeactivateCheckedIn(): void
     {
         TestApp::run("INSERT INTO reservations (user_id, equipment_id, start_time, end_time, status) VALUES (4, 1, NOW() - INTERVAL 20 MINUTE, NOW() + INTERVAL 40 MINUTE, 'IN_USE')");
         $id = (int) TestApp::db()->lastInsertId();
         TestApp::run('INSERT INTO usage_sessions (reservation_id, check_in_at) VALUES (?, NOW() - INTERVAL 20 MINUTE)', [$id]);
-        $msg = 'Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled. They were checked out of the equipment they were using.';
+        $msg = 'Demo Student was deactivated and can no longer sign in. 1 upcoming booking was cancelled. They still have equipment: a Technician records its return.';
         $b   = $this->admin();
         $b->post('/admin/users/4/deactivate')->follow();
-        $this->check('IT-125', 'Admin deactivates a user who is checked in', 'Demo Student checked in 20 minutes ago and has one pending request',
-            [$msg, 'COMPLETED', 'used for 20 minutes'],
-            [$b->message($msg), TestApp::value('SELECT status FROM reservations WHERE reservation_id = ?', [$id]),
+        $before = TestApp::value('SELECT status FROM reservations WHERE reservation_id = ?', [$id]);
+        $this->browser()->login('tech@lers.test')->post("/tech/handovers/$id/return", ['condition' => 'GOOD']);
+        $this->check('IT-125', 'Admin deactivates a user who has equipment', 'Demo Student collected SP-01 20 minutes ago and has one pending request; the technician records the return afterwards',
+            [$msg, 'IN_USE', 'COMPLETED', 'used for 20 minutes'],
+            [$b->message($msg), $before, TestApp::value('SELECT status FROM reservations WHERE reservation_id = ?', [$id]),
              'used for ' . TestApp::value('SELECT TIMESTAMPDIFF(MINUTE, check_in_at, check_out_at) FROM usage_sessions WHERE reservation_id = ?', [$id]) . ' minutes']);
     }
 

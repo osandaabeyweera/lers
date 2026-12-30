@@ -65,7 +65,7 @@ $pills   = [
 
             $confirm = fn (string $what): array => [
                 'data-bs-toggle' => 'modal', 'data-bs-target' => "#{$what}Modal", 'data-name' => $u['full_name'],
-                'data-action' => url("/admin/users/$id/$what"), 'data-bookings' => $u['upcoming_bookings'], 'data-checked-in' => (int) $u['is_checked_in'],
+                'data-action' => url("/admin/users/$id/$what"), 'data-bookings' => $u['upcoming_bookings'], 'data-has-equipment' => (int) $u['has_equipment'],
             ];
             $edit = ['label' => 'Edit', 'icon' => 'bi-pencil-square', 'attrs' => [
                 'data-bs-toggle' => 'offcanvas', 'data-bs-target' => '#userPanel', 'data-item' => json_encode([
@@ -199,7 +199,7 @@ $pills   = [
       if (warning) {
         const text = [];
         if (n > 0) text.push(n + (n === 1 ? ' upcoming booking' : ' upcoming bookings') + ' will be cancelled.');
-        if (data.checkedIn === '1') text.push('They are using equipment now and will be checked out of it.');
+        if (data.hasEquipment === '1') text.push('They still have equipment. A Technician can record its return later.');
         warning.hidden = text.length === 0;
         warning.textContent = text.join(' ');
       }

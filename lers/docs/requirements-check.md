@@ -15,6 +15,9 @@ checked in its new form. The table shows the result **after** the fixes, with th
 the doubtful points on a private copy of the app. The new check there sent all 49 role-restricted and signed-in routes as
 each of the four roles and as a signed-out visitor: 245 requests, none with the wrong answer.
 
+**Later change:** this check describes the app before CR-05. Since CR-05 a Technician records collection and return, so FR-31 – FR-36, FR-38, FR-39,
+BR-07 – BR-09, UC-05, UC-06 and gap 3 are now read in their CR-05 form, and IT-45 – IT-54 and IT-125 test that form.
+
 ## Gaps
 
 | # | Requirement | What Chapter 01 says | What the app did | Result |

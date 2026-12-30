@@ -11,12 +11,12 @@ use App\Controllers\AuthController;
 use App\Controllers\CalendarController;
 use App\Controllers\DashboardController;
 use App\Controllers\EquipmentController;
+use App\Controllers\HandoverController;
 use App\Controllers\PasswordController;
 use App\Controllers\QualificationController;
 use App\Controllers\ReportController;
 use App\Controllers\ReservationController;
 use App\Controllers\TechnicianController;
-use App\Controllers\UsageController;
 use App\Controllers\UserController;
 
 /** @var App\Core\Router $router */
@@ -54,9 +54,13 @@ $router->get('/reservations/{id}/confirm',  [CalendarController::class, 'showCon
 $router->post('/reservations/{id}/confirm', [CalendarController::class, 'confirm']);
 $router->post('/reservations/{id}/release', [CalendarController::class, 'release']);
 
-// Check-in and check-out (Researchers and Students; FR-31, FR-32, UC-05)
-$router->post('/reservations/{id}/check-in',  [UsageController::class, 'checkIn']);
-$router->post('/reservations/{id}/check-out', [UsageController::class, 'checkOut']);
+// Collection, return, no-shows and corrections (Technician; FR-31, FR-32, FR-50 – FR-54, UC-05, UC-20, UC-21)
+$router->get('/tech/handovers',               [HandoverController::class, 'index']);
+$router->post('/tech/handovers/{id}/collect', [HandoverController::class, 'collect']);
+$router->post('/tech/handovers/{id}/return',  [HandoverController::class, 'returned']);
+$router->post('/tech/handovers/{id}/no-show', [HandoverController::class, 'noShow']);
+$router->get('/tech/handovers/{id}/correct',  [HandoverController::class, 'showCorrect']);
+$router->post('/tech/handovers/{id}/correct', [HandoverController::class, 'correct']);
 
 // Hybrid approval queue (Administrator; FR-27, FR-28, UC-03)
 $router->get('/admin/approvals',                [ApprovalController::class, 'index']);
@@ -87,9 +91,15 @@ $router->post('/admin/users/{id}/reset',      [UserController::class, 'resetPass
 $router->post('/admin/users/{id}/deactivate', [UserController::class, 'deactivate']);
 $router->post('/admin/users/{id}/reactivate', [UserController::class, 'reactivate']);
 
-// Usage reports (Administrator only; FR-35 – FR-39, UC-06)
-$router->get('/admin/reports',     [ReportController::class, 'index']);
-$router->get('/admin/reports/csv', [ReportController::class, 'csv']);
+// Reports (Administrator only; FR-35 – FR-39, FR-56 – FR-58, UC-06): comparison, equipment, users and one user
+$router->get('/admin/reports',                [ReportController::class, 'index']);
+$router->get('/admin/reports/csv',            [ReportController::class, 'csv']);
+$router->get('/admin/reports/equipment',      [ReportController::class, 'equipment']);
+$router->get('/admin/reports/equipment/csv',  [ReportController::class, 'equipmentCsv']);
+$router->get('/admin/reports/users',          [ReportController::class, 'users']);
+$router->get('/admin/reports/users/csv',      [ReportController::class, 'usersCsv']);
+$router->get('/admin/reports/users/{id}',     [ReportController::class, 'user']);
+$router->get('/admin/reports/users/{id}/csv', [ReportController::class, 'userCsv']);
 
 // Technician: qualifications (FR-13, FR-14, FR-16, UC-04) and equipment status (FR-15)
 $router->get('/tech/qualifications',                     [TechnicianController::class, 'qualifications']);

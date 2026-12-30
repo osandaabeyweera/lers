@@ -1,6 +1,6 @@
 # LERS automated tests
 
-PHPUnit 12 tests, added in Chapter 06, extended in Chapter 08 and again with check-in, the Technician tools, user management and the calendar. Run every command from the `lers` folder.
+PHPUnit 12 tests, added in Chapter 06, extended in Chapter 08 and again with collection and return, the Technician tools, user management and the calendar. Run every command from the `lers` folder.
 
 ## One-time setup
 
@@ -25,17 +25,17 @@ PHPUnit 12 tests, added in Chapter 06, extended in Chapter 08 and again with che
 | `php tools/phpunit.phar --filter BookingTest` | one test class |
 | `python tests/load/load_test.py` | the load test (about a minute; needs Python, XAMPP and MySQL 8, but no set-up) |
 
-- **Unit tests** (`tests/Unit/`, UT-01 to UT-87) call the rules in `app/Validation.php`, the check-in window, temporary passwords, calendar slots, report figures and log lines directly.
-- **Integration tests** (`tests/Integration/`, IT-01 to IT-130, ST-01 to ST-03) build `lers_test` from
+- **Unit tests** (`tests/Unit/`, UT-01 to UT-97) call the rules in `app/Validation.php`, the collection window, temporary passwords, calendar slots, report figures and log lines directly.
+- **Integration tests** (`tests/Integration/`, IT-01 to IT-149, ST-01 to ST-03) build `lers_test` from
   `database/schema.sql` and `database/seed.sql`, put its rows back before every test, start the app on PHP's built-in
   web server at `127.0.0.1:8765`, and use it through real HTTP requests, the way a browser does.
 
 - `ApiTest` sends requests straight to an address, including ones the pages never send.
-- `CheckInTest` covers check-in, check-out, no-shows and the decisions shown on the dashboard.
+- `HandoverTest` covers CR-05: collection, return, no-shows, corrections and the status history, and the decisions shown on the dashboard.
 - `TechnicianTest` covers qualifications and the Maintenance switch.
 - `UserTest` covers the Administrator's user accounts.
 - `HoldTest` covers the calendar and the 5-minute hold.
-- `ReportTest` covers the usage reports and the CSV file.
+- `ReportTest` covers the comparison, equipment and user reports and their CSV files.
 - `DefaultAccessTest`, `RequestTest` and `ScopeTest` cover CR-02: default access rules, equipment requests, and Technician scope and ownership.
 - `LogTest` covers the event log. The tests write to `logs/test.log`, not to the real `logs/app.log`.
 - `RegressionTest` has one test for each fault found in Chapter 08; each failed before its fix.

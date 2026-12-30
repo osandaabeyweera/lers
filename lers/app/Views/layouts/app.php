@@ -19,6 +19,7 @@ $menus = [
     ],
     'TECHNICIAN' => [
         ['/dashboard',             'bi-house',       'Dashboard'],
+        ['/tech/handovers',        'bi-arrow-left-right', 'Handovers'],
         ['/tech/qualifications',   'bi-patch-check', 'Qualifications'],
         ['/tech/equipment-status', 'bi-tools',       'Equipment Status'],
         ['/calendar',              'bi-calendar3',   'Availability'],
@@ -75,7 +76,7 @@ $current = request_path();
           <div class="offcanvas-body p-2 p-lg-3">
             <ul class="nav flex-column gap-1 w-100">
               <?php foreach ($menu as [$href, $icon, $label]): ?>
-                <?php $active = $current === $href; ?>
+                <?php $active = $current === $href || str_starts_with($current, "$href/"); ?>
                 <li class="nav-item">
                   <a class="nav-link d-flex align-items-center gap-2<?= $active ? ' active' : '' ?>"<?= $active ? ' aria-current="page"' : '' ?> href="<?= url($href) ?>">
                     <i class="bi <?= $icon ?>"></i><?= e($label) ?>

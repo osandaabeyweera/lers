@@ -42,7 +42,7 @@ final class ReportTest extends LersTestCase
     #[TestDox('UT-74 CSV cells that a spreadsheet would run as a formula')]
     public function testCsvCells(): void
     {
-        $csv = ReportService::csv([['label' => '=1+1, "test"', 'bookings' => 1, 'scheduled_seconds' => 5400, 'actual_seconds' => 0, 'no_shows' => 1, 'not_checked_out' => 0]], 'Equipment');
+        $csv = ReportService::csv(...ReportService::usageTable([['label' => '=1+1, "test"', 'bookings' => 1, 'scheduled_seconds' => 5400, 'actual_seconds' => 0, 'no_shows' => 1, 'overdue' => 0]], 'Equipment'));
         $this->check('UT-74', 'CSV cells that a spreadsheet would run as a formula', 'equipment named: =1+1, "test"',
             ["'=1+1, \"test\"", '1', '1.50', '0.00', '0', '1', '0'], str_getcsv(explode("\r\n", $csv)[1], ',', '"', ''));
     }

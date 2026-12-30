@@ -7,7 +7,7 @@ use App\Core\Database;
 
 /**
  * All SQL for the `equipment` table (CRUD 1).
- *   Create → create()     Read → search(), find()
+ *   Create → create(), through App\Services\EquipmentService::create()     Read → search(), find()
  *   Update → update(), through App\Services\EquipmentService::update()
  *   Delete → App\Services\EquipmentService::retire()  (soft delete, BR-10)
  */
@@ -27,8 +27,10 @@ final class Equipment
                       WHERE r.equipment_id = e.equipment_id
                         AND " . Reservation::UPCOMING . ") AS future_bookings,
                     EXISTS (SELECT 1 FROM reservations r
-                             WHERE r.equipment_id = e.equipment_id AND r.status = 'IN_USE') AS in_use
+                             WHERE r.equipment_id = e.equipment_id AND r.status = 'IN_USE') AS in_use,
+                    h.reason AS status_reason, h.note AS status_note, h.started_at AS status_since
                FROM equipment e JOIN equipment_categories c ON c.category_id = e.category_id
+               LEFT JOIN equipment_status_history h ON h.equipment_id = e.equipment_id AND h.ended_at IS NULL
               WHERE (? = '' OR e.name LIKE ? OR e.asset_tag LIKE ? OR c.name LIKE ?)
                 AND (? = '' OR e.status = ?)
               ORDER BY e.status = 'RETIRED', e.asset_tag"

@@ -207,65 +207,7 @@ final class ReservationService
     }
 
     /**
-     * Check in (FR-31): opens a usage session and sets the booking to IN_USE.
-     * The row is locked, so clicking twice can't open two sessions.
-     */
-    public static function checkIn(int $userId, int $reservationId): void
-    {
-        Database::transaction(function (PDO $pdo) use ($userId, $reservationId): void {
-            $r      = self::lockOwn($pdo, $userId, $reservationId);
-            $start  = strtotime($r['start_time']);
-            $closes = date('H:i', $start + CHECKIN_GRACE_MINUTES * 60);
-
-            if ($r['status'] === 'IN_USE') {
-                throw new BookingException('You are already checked in to this booking.');
-            }
-            if ($r['status'] === 'NO_SHOW') {
-                throw new BookingException("Check-in closed at $closes, so this booking was marked as a no-show.");
-            }
-            if ($r['status'] !== 'CONFIRMED') {
-                throw new BookingException('Only a confirmed booking can be checked in.');
-            }
-            $window = self::checkInWindow($r['start_time'], time());
-            if ($window === 'EARLY') {
-                throw new BookingException('Check-in opens at ' . date('H:i', $start - CHECKIN_EARLY_MINUTES * 60)
-                    . ' on ' . date('j M', $start) . '.');
-            }
-            if ($window === 'CLOSED') {
-                throw new BookingException("Check-in closed at $closes.");
-            }
-
-            $pdo->prepare('INSERT INTO usage_sessions (reservation_id, check_in_at) VALUES (?, NOW())')->execute([$reservationId]);
-            $pdo->prepare("UPDATE reservations SET status = 'IN_USE' WHERE reservation_id = ?")->execute([$reservationId]);
-        });
-    }
-
-    /**
-     * Check out (FR-32): closes the usage session and sets the booking to COMPLETED.
-     * Allowed at any time after check-in, early or late (BR-08).
-     *
-     * @return array{0: int, 1: int}  [actual minutes, booked minutes]
-     */
-    public static function checkOut(int $userId, int $reservationId): array
-    {
-        return Database::transaction(function (PDO $pdo) use ($userId, $reservationId): array {
-            $r = self::lockOwn($pdo, $userId, $reservationId);
-            if ($r['status'] !== 'IN_USE') {
-                throw new BookingException($r['status'] === 'COMPLETED'
-                    ? 'You have already checked out of this booking.'
-                    : 'You are not checked in to this booking.');
-            }
-
-            self::closeSession($pdo, $reservationId);
-
-            $stmt = $pdo->prepare('SELECT TIMESTAMPDIFF(MINUTE, check_in_at, check_out_at) FROM usage_sessions WHERE reservation_id = ?');
-            $stmt->execute([$reservationId]);
-            return [(int) $stmt->fetchColumn(), intdiv(strtotime($r['end_time']) - strtotime($r['start_time']), 60)];
-        });
-    }
-
-    /**
-     * BR-09: cancel the bookings nobody has checked in to yet: for one item of equipment,
+     * BR-09: cancel the bookings nobody has collected yet: for one item of equipment,
      * for one user (account deactivated), or for both (qualification revoked). $byUserId and $reason are saved, and the
      * owner sees the reason on their dashboard.
      *
@@ -295,47 +237,10 @@ final class ReservationService
         return $count;
     }
 
-    /**
-     * Close the sessions a user still has open, at the time of the change. Used when their account is
-     * deactivated: they can't sign in to check out, and nobody else can do it for them (FR-34).
-     * Call it inside a transaction.
-     * @return int how many sessions were closed
-     */
-    public static function closeSessions(PDO $pdo, int $byUserId, string $reason, int $userId): int
-    {
-        // FOR UPDATE reads the newest rows, so a check-in saved a moment ago is not missed
-        $stmt = $pdo->prepare("SELECT reservation_id FROM reservations WHERE user_id = ? AND status = 'IN_USE' FOR UPDATE");
-        $stmt->execute([$userId]);
-        $ids = $stmt->fetchAll(PDO::FETCH_COLUMN);
-        foreach ($ids as $id) {
-            self::closeSession($pdo, (int) $id);
-            Database::afterCommit(fn () => Logger::event('SESSION_CLOSED', $byUserId, "reservation:$id", $reason));
-        }
-        return count($ids);
-    }
-
-    private static function closeSession(PDO $pdo, int $reservationId): void
-    {
-        $pdo->prepare('UPDATE usage_sessions SET check_out_at = NOW() WHERE reservation_id = ? AND check_out_at IS NULL')
-            ->execute([$reservationId]);
-        $pdo->prepare("UPDATE reservations SET status = 'COMPLETED' WHERE reservation_id = ?")->execute([$reservationId]);
-    }
-
     /** Written only once the booking is really saved. */
     private static function logBooking(string $event, int $userId, int $reservationId, string $status): void
     {
         Database::afterCommit(fn () => Logger::event($event, $userId, "reservation:$reservationId", $status));
-    }
-
-    /** BR-07: is check-in 'EARLY', 'OPEN' or 'CLOSED' at the moment $now? Both ends of the window count as open. */
-    public static function checkInWindow(string $startTime, int $now): string
-    {
-        $start = strtotime($startTime);
-        return match (true) {
-            $now < $start - CHECKIN_EARLY_MINUTES * 60 => 'EARLY',
-            $now > $start + CHECKIN_GRACE_MINUTES * 60 => 'CLOSED',
-            default                                    => 'OPEN',
-        };
     }
 
     /**
@@ -398,7 +303,7 @@ final class ReservationService
      * transaction fixes what every later plain SELECT can see. If that happens before the wait for
      * the lock, the overlap check misses a booking saved during the wait.
      */
-    private static function equipmentOf(int $reservationId): int
+    public static function equipmentOf(int $reservationId): int
     {
         $stmt = Database::get()->prepare('SELECT equipment_id FROM reservations WHERE reservation_id = ?');
         $stmt->execute([$reservationId]);
