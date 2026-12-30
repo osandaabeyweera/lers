@@ -3,3 +3,4 @@ logs/*.log
 .vscode/
 tools/
 .phpunit.cache/
+.vs/
