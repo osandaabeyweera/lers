@@ -10,6 +10,10 @@
 -- =====================================================================
 USE lers;
 
+-- MySQL Workbench's "safe update mode" would stop the UPDATE statements below. Off for this connection only.
+SET @old_safe_updates = @@SQL_SAFE_UPDATES;
+SET SQL_SAFE_UPDATES = 0;
+
 CREATE TABLE faculties (
   faculty_id TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name       VARCHAR(100) NOT NULL UNIQUE
@@ -111,3 +115,5 @@ ALTER TABLE qualifications
   ADD COLUMN source     ENUM('MANUAL','DEFAULT_RULE','REQUEST') NOT NULL DEFAULT 'MANUAL' AFTER granted_at,
   ADD COLUMN request_id INT UNSIGNED NULL AFTER source,
   ADD CONSTRAINT fk_q_request FOREIGN KEY (request_id) REFERENCES qualification_requests(request_id);
+
+SET SQL_SAFE_UPDATES = @old_safe_updates;
